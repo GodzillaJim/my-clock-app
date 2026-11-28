@@ -51,6 +51,8 @@ beforeAll(async () => {
     env: { ...process.env, NODE_ENV: 'test', FOCUS_USER_DATA_DIR: userDataDir },
   });
   page = await app.firstWindow();
+  // A fresh profile opens on the welcome
+  await page.getByRole('button', { name: 'Get started' }).click({ timeout: 20000 });
   await timerStatus(page, 'Ready').waitFor({ timeout: 20000 });
 }, 60000);
 

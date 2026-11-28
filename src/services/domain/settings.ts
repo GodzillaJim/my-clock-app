@@ -28,6 +28,7 @@ export function createSettingsService(db: FocusDb) {
         dailyHistory: null,
         settings: DEFAULT_SETTINGS,
         lastActiveDate: localDate(),
+        welcomed: false,
       };
       try {
         const saved = await db.kv.get('app_state');
@@ -36,6 +37,8 @@ export function createSettingsService(db: FocusDb) {
           ...defaults,
           ...saved,
           settings: migrateSettings(saved.settings),
+          // State saved before the welcome screen existed belongs to someone who knows the app
+          welcomed: saved.welcomed ?? true,
         };
         if (state.lastActiveDate !== localDate()) {
           state.currentSession = null;
@@ -50,6 +53,14 @@ export function createSettingsService(db: FocusDb) {
 
     async save(state: AppState): Promise<void> {
       await db.kv.set('app_state', state);
+    },
+
+    /** Records that the welcome screen is done, with the layout chosen there. */
+    async finishWelcome(layout: AppSettings['layout']): Promise<AppSettings> {
+      const state = await this.load();
+      const settings = { ...state.settings, layout };
+      await this.save({ ...state, settings, welcomed: true });
+      return settings;
     },
   };
 }

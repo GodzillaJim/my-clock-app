@@ -46,12 +46,18 @@ const HistoryView = lazy(() =>
 const ShortcutsDialog = lazy(() =>
   import('./components/ShortcutsDialog').then((m) => ({ default: m.ShortcutsDialog })),
 );
+const WelcomeScreen = lazy(() =>
+  import('./components/WelcomeScreen').then((m) => ({ default: m.WelcomeScreen })),
+);
 const FocusSettings = lazy(() =>
   import('./components/settings/FocusSettings').then((m) => ({ default: m.FocusSettings })),
 );
 
 const App: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  // The saved state decides the first screen: a welcome on first launch, else the saved layout
+  const [loaded, setLoaded] = useState(false);
+  const [welcoming, setWelcoming] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // Settings mounts on first open and then stays, so its closing animation still plays
   const [settingsMounted, setSettingsMounted] = useState(false);
@@ -68,8 +74,8 @@ const App: React.FC = () => {
   const timer = useFocusTimerContext();
 
   // Latest values for the listeners registered once on mount
-  const latest = useRef({ settings, currentTool, historyOpen, shortcutsOpen });
-  latest.current = { settings, currentTool, historyOpen, shortcutsOpen };
+  const latest = useRef({ settings, currentTool, historyOpen, shortcutsOpen, welcoming });
+  latest.current = { settings, currentTool, historyOpen, shortcutsOpen, welcoming };
 
   // The next session's length follows the setting until the user picks a preset
   const { phase, setPlannedMinutes } = timer;
@@ -97,6 +103,8 @@ const App: React.FC = () => {
 
   /** Tray Start and the global shortcut: show the focus timer and start (or resume) it. */
   const startFromOutside = () => {
+    // Starting from the tray or a global shortcut skips the rest of the welcome
+    if (latest.current.welcoming) void finishWelcome(latest.current.settings.layout);
     setCurrentTool(0);
     timer.startOrResume(latest.current.settings);
   };
@@ -129,6 +137,7 @@ const App: React.FC = () => {
       await services.plans.reconcileOrphans();
       const appState = await services.settings.load();
       setSettings(appState.settings);
+      setWelcoming(appState.welcomed === false);
       notificationService.setSettings(appState.settings);
 
       if (appState.settings.enableSystemNotifications) {
@@ -136,7 +145,20 @@ const App: React.FC = () => {
       }
     } catch (error) {
       log.error('Failed to initialize app:', error);
+    } finally {
+      setLoaded(true);
     }
+  };
+
+  const finishWelcome = async (layout: AppSettings['layout']) => {
+    try {
+      handleSettingsChange(await services.settings.finishWelcome(layout));
+    } catch (error) {
+      // Not saved: the welcome shows again next launch, which is the safe way round
+      log.error('Failed to save the welcome:', error);
+      handleSettingsChange({ ...settings, layout });
+    }
+    setWelcoming(false);
   };
 
   const handleSettingsChange = (newSettings: AppSettings) => {
@@ -177,6 +199,9 @@ const App: React.FC = () => {
       return;
     }
 
+    // The welcome has no timer to drive; only the shortcuts list (which it mentions) opens
+    if (latest.current.welcoming) return;
+
     const tool = toolForShortcut(event);
     if (tool !== null) {
       event.preventDefault();
@@ -214,6 +239,8 @@ const App: React.FC = () => {
     }
   };
 
+  const showLayout = loaded && !welcoming;
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
@@ -235,8 +262,10 @@ const App: React.FC = () => {
         )}
 
         <Suspense fallback={null}>
+          {welcoming && <WelcomeScreen settings={settings} onDone={finishWelcome} />}
+
           {/* Render layout based on settings */}
-          {settings.layout === 'commandCenter' && (
+          {showLayout && settings.layout === 'commandCenter' && (
             <CommandCenterLayout
               settings={settings}
               onOpenSettings={() => setSettingsOpen(true)}
@@ -244,7 +273,7 @@ const App: React.FC = () => {
             />
           )}
 
-          {settings.layout === 'dashboard' && (
+          {showLayout && settings.layout === 'dashboard' && (
             <DashboardLayout
               settings={settings}
               onOpenSettings={() => setSettingsOpen(true)}
@@ -256,7 +285,7 @@ const App: React.FC = () => {
             />
           )}
 
-          {settings.layout === 'zen' && (
+          {showLayout && settings.layout === 'zen' && (
             <Box
               sx={{
                 display: 'flex',

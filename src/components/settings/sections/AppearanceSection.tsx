@@ -3,17 +3,12 @@ import { Box, MenuItem, Select, ToggleButton, ToggleButtonGroup } from '@mui/mat
 import type { AppSettings } from '@/features/timer/types';
 import type { SettingsSectionProps } from './types';
 import { SettingGroup, SettingRow } from '../SettingRow';
+import { LAYOUTS } from '@/features/layouts';
 
 const THEMES: { value: AppSettings['theme']; label: string }[] = [
   { value: 'system', label: 'Match Windows' },
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
-];
-
-const LAYOUTS: { value: AppSettings['layout']; label: string }[] = [
-  { value: 'zen', label: 'Zen: just the timer' },
-  { value: 'dashboard', label: 'Dashboard: timer, tools and today' },
-  { value: 'commandCenter', label: 'Command Center: timer, plan and today' },
 ];
 
 /** Theme and layout. */
@@ -46,9 +41,9 @@ export const AppearanceSection: React.FC<SettingsSectionProps> = ({ settings, on
             sx={{ minWidth: 280 }}
             inputProps={{ 'aria-labelledby': labelId }}
           >
-            {LAYOUTS.map(({ value, label }) => (
+            {LAYOUTS.map(({ value, name, description }) => (
               <MenuItem key={value} value={value}>
-                {label}
+                {`${name}: ${description}`}
               </MenuItem>
             ))}
           </Select>

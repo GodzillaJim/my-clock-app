@@ -77,7 +77,8 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers());
 
-describe('useRecovery', () => {
+// Each test imports a fresh module graph, which can take seconds under a busy coverage run
+describe('useRecovery', { timeout: 15_000 }, () => {
   it('offers nothing when no session was interrupted', async () => {
     const { useRecovery } = await load();
     const { result } = renderHook(() => useRecovery());

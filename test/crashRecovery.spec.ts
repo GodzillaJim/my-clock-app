@@ -77,6 +77,8 @@ describe('crash recovery', () => {
   test('a session killed mid-run is offered on relaunch and resumes where it stopped', async () => {
     // 1. Start a 25-minute focus session and let it run past a snapshot (every 5 s)
     let { app: running, page } = await launch();
+    // A fresh profile opens on the welcome
+    await page.getByRole('button', { name: 'Get started' }).click({ timeout: 20000 });
     await page.getByRole('button', { name: /^Start focus$/ }).click();
     await timerStatus(page, 'Focus').waitFor({ timeout: 10000 });
     await page.waitForTimeout(7000);

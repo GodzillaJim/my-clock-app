@@ -109,6 +109,8 @@ export interface AppState {
   dailyHistory: DailyHistory | null;
   settings: AppSettings;
   lastActiveDate: string; // YYYY-MM-DD
+  /** False until the welcome screen is done; absent in state saved before it existed. */
+  welcomed?: boolean;
 }
 
 // Notification types

@@ -9,36 +9,12 @@ import {
   Typography,
 } from '@mui/material';
 import { SHORTCUT_GROUPS } from '@/features/shortcuts';
+import { Key } from './Key';
 
 interface ShortcutsDialogProps {
   open: boolean;
   onClose: () => void;
 }
-
-/** One key, drawn like a keycap. */
-const Key: React.FC<{ children: string }> = ({ children }) => (
-  <Box
-    component="kbd"
-    sx={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      minWidth: '1.75rem',
-      height: '1.375rem',
-      px: 0.75,
-      borderRadius: 1,
-      border: (t) => `1px solid ${t.tokens.line.default}`,
-      borderBottomWidth: 2,
-      backgroundColor: (t) => t.tokens.surface.card,
-      fontFamily: 'inherit',
-      fontSize: '0.75rem',
-      fontWeight: 600,
-      color: 'text.primary',
-    }}
-  >
-    {children}
-  </Box>
-);
 
 /** Every keyboard shortcut in one list, opened with `?`. */
 export const ShortcutsDialog: React.FC<ShortcutsDialogProps> = ({ open, onClose }) => (
