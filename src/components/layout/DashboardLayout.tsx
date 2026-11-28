@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Box } from '@mui/material';
 import { Sidebar } from './Sidebar';
 import { TodayPanel } from './TodayPanel';
@@ -13,8 +13,8 @@ interface DashboardLayoutProps {
   onOpenSettings: () => void;
   onOpenHistory: () => void;
   onReportProblem: () => void;
-  initialTool?: number;
-  onToolChange?: (tool: number) => void;
+  currentTool: number;
+  onToolChange: (tool: number) => void;
 }
 
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
@@ -22,16 +22,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   onOpenSettings,
   onOpenHistory,
   onReportProblem,
-  initialTool = 0,
+  currentTool,
   onToolChange,
 }) => {
-  const [currentTool, setCurrentTool] = useState(initialTool);
-
-  const handleToolChange = (tool: number) => {
-    setCurrentTool(tool);
-    onToolChange?.(tool);
-  };
-
   return (
     <Box
       sx={{
@@ -43,7 +36,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       {/* Left Sidebar */}
       <Sidebar
         currentTool={currentTool}
-        onToolChange={handleToolChange}
+        onToolChange={onToolChange}
         onOpenSettings={onOpenSettings}
         onOpenHistory={onOpenHistory}
         onReportProblem={onReportProblem}
@@ -68,29 +61,20 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             p: 4,
           }}
         >
-          {currentTool === 0 && (
-            <Box sx={{ width: '100%', maxWidth: 500 }}>
-              <ZenFocusTimer
-                onOpenSettings={onOpenSettings}
-                onOpenHistory={onOpenHistory}
-                settings={settings}
-                hideTopControls
-              />
-            </Box>
-          )}
-          {currentTool === 1 && (
-            <Box sx={{ width: '100%', maxWidth: 500 }}>
-              <ZenCountdownTimer
-                timeFormat={settings.timeFormat}
-                showEndTime={settings.showSessionEndTime}
-              />
-            </Box>
-          )}
-          {currentTool === 2 && (
-            <Box sx={{ width: '100%', maxWidth: 500 }}>
-              <ZenStopwatch />
-            </Box>
-          )}
+          {/* The timers stay mounted while hidden, so a running countdown or stopwatch
+              keeps going when you look at another tool */}
+          <Box hidden={currentTool !== 0} sx={{ width: '100%', maxWidth: 500 }}>
+            <ZenFocusTimer settings={settings} />
+          </Box>
+          <Box hidden={currentTool !== 1} sx={{ width: '100%', maxWidth: 500 }}>
+            <ZenCountdownTimer
+              timeFormat={settings.timeFormat}
+              showEndTime={settings.showSessionEndTime}
+            />
+          </Box>
+          <Box hidden={currentTool !== 2} sx={{ width: '100%', maxWidth: 500 }}>
+            <ZenStopwatch />
+          </Box>
           {currentTool === 3 && (
             // A list reads from the top, unlike the timers, which sit in the middle
             <Box sx={{ width: '100%', maxWidth: 600, alignSelf: 'flex-start', pt: 2 }}>

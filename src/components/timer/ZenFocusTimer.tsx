@@ -12,8 +12,6 @@ import {
   PlayArrow,
   Pause,
   Stop,
-  Settings,
-  History,
   SkipNext,
   CheckCircleOutlined,
   FastForward,
@@ -23,24 +21,15 @@ import { AppSettings, formatTime } from '@/features/timer/types';
 import { useFocusTimerContext } from '@/features/timer/FocusTimerContext';
 import { focusSummary, formatClock } from '@/features/timer/engine/format';
 import { motion, typography } from '@/theme/tokens';
-import { ControlRow, REVEAL, revealStyles } from './ControlRow';
+import { ControlRow, revealStyles } from './ControlRow';
 
 interface ZenFocusTimerProps {
-  onOpenSettings: () => void;
-  onOpenHistory: () => void;
   settings: AppSettings;
   onRunningStateChange?: (isRunning: boolean) => void;
-  hideTopControls?: boolean;
 }
 
 /** View for the focus timer; the timer itself is the app-wide `FocusTimerProvider`. */
-export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({
-  onOpenSettings,
-  onOpenHistory,
-  settings,
-  onRunningStateChange,
-  hideTopControls = false,
-}) => {
+export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({ settings, onRunningStateChange }) => {
   const timer = useFocusTimerContext();
   const { plannedMinutes, setPlannedMinutes } = timer;
   const { isRunning, isPaused, isComplete, isBreak, hasSession, actions } = timer;
@@ -93,35 +82,6 @@ export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({
         ...revealStyles(isRunning),
       }}
     >
-      {!hideTopControls && (
-        <Box
-          className={REVEAL}
-          // Anchored to the layout's corner (below any recovery banner), clear of the status line
-          sx={{ position: 'absolute', top: 16, right: 16, display: 'flex', gap: 0.5 }}
-        >
-          <Tooltip title="History">
-            <IconButton
-              aria-label="History"
-              onClick={onOpenHistory}
-              size="small"
-              sx={{ color: 'text.secondary' }}
-            >
-              <History fontSize="small" />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Settings">
-            <IconButton
-              aria-label="Settings"
-              onClick={onOpenSettings}
-              size="small"
-              sx={{ color: 'text.secondary' }}
-            >
-              <Settings fontSize="small" />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      )}
-
       <Typography
         component="p"
         aria-live="polite"

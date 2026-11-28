@@ -9,6 +9,7 @@ import {
   BugReportOutlined,
   EmojiEvents,
 } from '@mui/icons-material';
+import { TOOLS, ariaShortcut } from '@/features/timer/tools';
 
 interface SidebarProps {
   currentTool: number;
@@ -18,11 +19,11 @@ interface SidebarProps {
   onReportProblem: () => void;
 }
 
-const TOOLS = [
-  { icon: <DateRange />, label: 'Focus', shortcut: 'Ctrl+1' },
-  { icon: <TimerIcon />, label: 'Timer', shortcut: 'Ctrl+2' },
-  { icon: <AccessAlarm />, label: 'Stopwatch', shortcut: 'Ctrl+3' },
-  { icon: <EmojiEvents />, label: 'Challenges', shortcut: 'Ctrl+4' },
+const ICONS = [
+  <DateRange key="0" />,
+  <TimerIcon key="1" />,
+  <AccessAlarm key="2" />,
+  <EmojiEvents key="3" />,
 ];
 
 /** The Dashboard's tool rail: tools at the top, History, Settings and help at the bottom. */
@@ -69,6 +70,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <Tooltip key={tool.label} title={`${tool.label} (${tool.shortcut})`} placement="right">
               <IconButton
                 aria-label={tool.label}
+                aria-keyshortcuts={ariaShortcut(tool.shortcut)}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => onToolChange(index)}
                 sx={{
@@ -81,7 +83,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }),
                 }}
               >
-                {tool.icon}
+                {ICONS[index]}
               </IconButton>
             </Tooltip>
           );
