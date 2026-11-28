@@ -211,6 +211,29 @@ if (process.platform === 'linux') {
       expect(contents).toMatch(/CSP violation:\s*script-src/);
     });
 
+    test('welcomes a first launch once, and closing the window keeps the app in the tray', async () => {
+      const welcome = page.getByRole('main', { name: 'Welcome to Focus Sessions' });
+      await welcome.waitFor({ timeout: 15000 });
+      await page.getByRole('button', { name: 'Get started' }).click();
+      await welcome.waitFor({ state: 'detached' });
+      const state = await page.evaluate(() =>
+        (window as unknown as ProbeWindow).electronAPI.db.kv.get('app_state'),
+      );
+      expect(state).toMatchObject({ welcomed: true, settings: { layout: 'zen' } });
+
+      // Closing only hides the window, and the tray notice is shown the first time
+      const hint = path.join(userDataDir, 'tray-hint-shown');
+      expect(fs.existsSync(hint)).toBe(false);
+      await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+      expect(
+        await electronApp.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()[0].isVisible(),
+        ),
+      ).toBe(false);
+      expect(fs.existsSync(hint)).toBe(true);
+      await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].show());
+    });
+
     test('renders the idle focus timer', async () => {
       await timerStatus(page, 'Ready').waitFor({ timeout: 15000 });
 

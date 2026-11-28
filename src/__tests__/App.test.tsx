@@ -2,12 +2,14 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/App';
+import { services } from '@/services/domain';
 import { FocusTimerProvider } from '@/features/timer/FocusTimerContext';
 import { emptyDay, emptyLifetimeStats } from '@/features/stats/stats';
 import { localDate } from '@/lib/dates';
 
 const mocks = vi.hoisted(() => ({
   settings: { focusDuration: 30 },
+  welcomed: undefined as boolean | undefined,
 }));
 
 vi.mock('@/services/domain', () => ({
@@ -21,9 +23,14 @@ vi.mock('@/services/domain', () => ({
           dailyHistory: null,
           settings: { ...defaults, ...mocks.settings, enableSystemNotifications: false },
           lastActiveDate: '',
+          welcomed: mocks.welcomed,
         };
       }),
       save: vi.fn(() => Promise.resolve()),
+      finishWelcome: vi.fn(async (layout: string) => {
+        const { DEFAULT_SETTINGS: defaults } = await import('@/features/timer/types');
+        return { ...defaults, ...mocks.settings, layout };
+      }),
     },
     plans: {
       reconcileOrphans: vi.fn(() => Promise.resolve([])),
@@ -187,6 +194,31 @@ describe('App', () => {
       { timeout: 5000 },
     );
     expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+  }, 15_000);
+
+  it('welcomes a first launch, then opens the layout chosen there', async () => {
+    mocks.welcomed = false;
+    renderApp();
+    const welcome = await screen.findByRole(
+      'main',
+      { name: 'Welcome to Focus Sessions' },
+      { timeout: 5000 },
+    );
+    expect(welcome).toHaveTextContent('Closing the window doesn’t stop the timer.');
+    expect(screen.queryByRole('button', { name: 'Start focus' })).toBeNull();
+
+    // No timer to drive yet: Space does nothing
+    fireEvent.keyDown(document, { key: ' ' });
+    expect(screen.queryByTestId('timer-status')).toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: /^Dashboard/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Get started' }));
+    expect(
+      await screen.findByRole('navigation', { name: 'Tools' }, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(services.settings.finishWelcome).toHaveBeenCalledWith('dashboard');
+    expect(screen.queryByRole('main', { name: 'Welcome to Focus Sessions' })).toBeNull();
+    mocks.welcomed = undefined;
   }, 15_000);
 
   it('renders the saved layout', async () => {

@@ -30,6 +30,7 @@ import { registerDataHandlers } from './dataHandlers';
 import { createLogger, initLogging, logFilePath } from './logger';
 import { buildIssueUrl } from './reportProblem';
 import pkg from '../../package.json';
+import { onceEver } from './once';
 
 const log = createLogger('main');
 
@@ -337,6 +338,14 @@ async function createWindow() {
       if (win) {
         win.hide();
       }
+      // The first time, say where the window went: closing only hides it
+      onceEver(app.getPath('userData'), 'tray-hint-shown', () =>
+        tray?.displayBalloon({
+          iconType: 'info',
+          title: 'Focus Sessions is still running',
+          content: 'Your timer keeps going in the tray. To quit, right-click this icon.',
+        }),
+      );
       return false;
     }
   });
