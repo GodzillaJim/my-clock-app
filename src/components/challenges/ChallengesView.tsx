@@ -7,13 +7,17 @@ import {
   Tab,
   Menu,
   MenuItem,
-  Alert,
-  Paper,
+  Skeleton,
   TextField,
   ToggleButtonGroup,
   ToggleButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
 } from '@mui/material';
-import { Add, EmojiEvents, CheckCircle, Cancel } from '@mui/icons-material';
+import { Add, ArrowBack } from '@mui/icons-material';
 import {
   Challenge,
   ChallengeStatus,
@@ -22,6 +26,7 @@ import {
 } from '@/features/timer/types';
 import { services } from '@/services/domain';
 import type { NewChallenge } from '@/services/domain/challenges';
+import { challengeSummary } from '@/features/stats/challengeCopy';
 import { ChallengeCard } from './ChallengeCard';
 import { ChallengeCalendar } from './ChallengeCalendar';
 import { CreateChallengeDialog } from './CreateChallengeDialog';
@@ -30,27 +35,28 @@ import { createLogger } from '@/services/logger';
 
 const log = createLogger('ChallengesView');
 
+const isFinished = (c: Challenge) =>
+  c.status === ChallengeStatus.COMPLETED || c.status === ChallengeStatus.FAILED;
+
+/**
+ * Challenges: a promise to yourself for a number of days. The list, one
+ * challenge's calendar with day marking, and creating and deleting them.
+ */
 export const ChallengesView: React.FC = () => {
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState(0);
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [selectedChallenge, setSelectedChallenge] = useState<Challenge | null>(null);
-  const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
-  const [menuChallenge, setMenuChallenge] = useState<Challenge | null>(null);
-  const [selectedDay, setSelectedDay] = useState<ChallengeDay | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [selected, setSelected] = useState<Challenge | null>(null);
+  const [menu, setMenu] = useState<{ anchor: HTMLElement; challenge: Challenge } | null>(null);
+  const [toDelete, setToDelete] = useState<Challenge | null>(null);
+  const [day, setDay] = useState<ChallengeDay | null>(null);
   const [dayStatus, setDayStatus] = useState<ChallengeDayStatus>(ChallengeDayStatus.PENDING);
   const [dayNote, setDayNote] = useState('');
 
-  useEffect(() => {
-    loadChallenges();
-  }, []);
-
-  const loadChallenges = async () => {
-    setLoading(true);
+  const load = async () => {
     try {
-      const data = await services.challenges.list();
-      setChallenges(data);
+      setChallenges(await services.challenges.list());
     } catch (error) {
       log.error('Failed to load challenges:', error);
     } finally {
@@ -58,264 +64,228 @@ export const ChallengesView: React.FC = () => {
     }
   };
 
-  const getFilteredChallenges = () => {
-    switch (tab) {
-      case 0:
-        return challenges.filter((c) => c.status === ChallengeStatus.ACTIVE);
-      case 1:
-        return challenges.filter(
-          (c) => c.status === ChallengeStatus.COMPLETED || c.status === ChallengeStatus.FAILED,
-        );
-      default:
-        return challenges;
-    }
+  useEffect(() => {
+    void load();
+  }, []);
+
+  const create = async (challenge: NewChallenge) => {
+    await services.challenges.create(challenge);
+    await load();
   };
 
-  const filteredChallenges = getFilteredChallenges();
-
-  const handleCreateChallenge = async (challengeData: NewChallenge) => {
-    await services.challenges.create(challengeData);
-    await loadChallenges();
+  const confirmDelete = async () => {
+    if (!toDelete) return;
+    await services.challenges.remove(toDelete.id);
+    if (selected?.id === toDelete.id) setSelected(null);
+    setToDelete(null);
+    await load();
   };
 
-  const handleDeleteChallenge = async () => {
-    if (!menuChallenge) return;
-    await services.challenges.remove(menuChallenge.id);
-    setMenuAnchor(null);
-    setMenuChallenge(null);
-    if (selectedChallenge?.id === menuChallenge.id) {
-      setSelectedChallenge(null);
-    }
-    await loadChallenges();
+  const openDay = (d: ChallengeDay) => {
+    setDay(d);
+    setDayStatus(d.status === ChallengeDayStatus.PENDING ? ChallengeDayStatus.COMPLETED : d.status);
+    setDayNote(d.note || '');
   };
 
-  const handleDayClick = (day: ChallengeDay) => {
-    setSelectedDay(day);
-    setDayStatus(day.status);
-    setDayNote(day.note || '');
-  };
-
-  const handleSaveDay = async () => {
-    if (!selectedDay || !selectedChallenge) return;
-
+  const saveDay = async () => {
+    if (!day || !selected) return;
     await services.challenges.markDay(
-      selectedChallenge.id,
-      selectedDay.date,
+      selected.id,
+      day.date,
       dayStatus,
       dayNote.trim() || undefined,
     );
-
-    setSelectedDay(null);
+    setDay(null);
     setDayNote('');
-    await loadChallenges();
-    const updated = await services.challenges.byId(selectedChallenge.id);
-    if (updated) {
-      setSelectedChallenge(updated);
-    }
+    await load();
+    const updated = await services.challenges.byId(selected.id);
+    if (updated) setSelected(updated);
   };
 
-  const handleCancelDayEdit = () => {
-    setSelectedDay(null);
-    setDayNote('');
-  };
+  const active = challenges.filter((c) => c.status === ChallengeStatus.ACTIVE);
+  const finished = challenges.filter(isFinished);
+  const shown = [active, finished, challenges][tab];
 
-  const activeCount = challenges.filter((c) => c.status === ChallengeStatus.ACTIVE).length;
-  const completedCount = challenges.filter(
-    (c) => c.status === ChallengeStatus.COMPLETED || c.status === ChallengeStatus.FAILED,
-  ).length;
+  const deleteDialog = (
+    <Dialog open={Boolean(toDelete)} onClose={() => setToDelete(null)} maxWidth="xs" fullWidth>
+      <DialogTitle>Delete “{toDelete?.name}”?</DialogTitle>
+      <DialogContent>
+        <DialogContentText>
+          Its days and notes are removed too. This can't be undone.
+        </DialogContentText>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button onClick={() => setToDelete(null)} sx={{ color: 'text.primary' }}>
+          Keep it
+        </Button>
+        <Button variant="contained" color="error" onClick={confirmDelete}>
+          Delete
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
 
-  // Detail view when a challenge is selected
-  if (selectedChallenge) {
+  if (selected) {
     return (
       <Box sx={{ width: '100%', maxWidth: 600 }}>
-        {/* Header */}
-        <Box
-          sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 3 }}
+        <Button
+          startIcon={<ArrowBack />}
+          onClick={() => {
+            setSelected(null);
+            setDay(null);
+          }}
+          sx={{ ml: -1, mb: 2, color: 'text.secondary' }}
         >
-          <Box>
-            <Button size="small" onClick={() => setSelectedChallenge(null)} sx={{ mb: 1, ml: -1 }}>
-              Back to Challenges
-            </Button>
-            <Typography variant="h5" sx={{ fontWeight: 600 }}>
-              {selectedChallenge.name}
-            </Typography>
-            {selectedChallenge.description && (
-              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-                {selectedChallenge.description}
-              </Typography>
-            )}
-          </Box>
-        </Box>
-
-        {/* Stats Row */}
-        <Box sx={{ display: 'flex', gap: 3, mb: 4, flexWrap: 'wrap' }}>
-          <Box sx={{ textAlign: 'center', minWidth: 80 }}>
-            <Typography variant="h4" sx={{ color: 'success.main', fontWeight: 600 }}>
-              {selectedChallenge.completedDays}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              Completed
-            </Typography>
-          </Box>
-          <Box sx={{ textAlign: 'center', minWidth: 80 }}>
-            <Typography variant="h4" sx={{ color: 'error.main', fontWeight: 600 }}>
-              {selectedChallenge.failedDays}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              Failed
-            </Typography>
-          </Box>
-          <Box sx={{ textAlign: 'center', minWidth: 80 }}>
-            <Typography variant="h4" sx={{ color: 'warning.main', fontWeight: 600 }}>
-              {selectedChallenge.currentStreak}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              Current Streak
-            </Typography>
-          </Box>
-          <Box sx={{ textAlign: 'center', minWidth: 80 }}>
-            <Typography variant="h4" sx={{ color: 'primary.main', fontWeight: 600 }}>
-              {selectedChallenge.longestStreak}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              Best Streak
-            </Typography>
-          </Box>
-        </Box>
-
-        {/* Calendar Grid */}
-        <Paper sx={{ p: 3, mb: 3 }}>
-          <Typography variant="subtitle2" gutterBottom>
-            Progress Calendar
+          All challenges
+        </Button>
+        <Typography variant="h5" component="h2">
+          {selected.name}
+        </Typography>
+        {selected.description && (
+          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+            {selected.description}
           </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
-            Click on a day to mark it as completed or failed
-          </Typography>
+        )}
+        <Typography variant="body1" sx={{ mt: 2, mb: 3 }}>
+          {challengeSummary(selected)}
+        </Typography>
 
-          <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-            <ChallengeCalendar days={selectedChallenge.days} onDayClick={handleDayClick} />
-          </Box>
-        </Paper>
+        <ChallengeCalendar days={selected.days} selectedDate={day?.date} onDayClick={openDay} />
 
-        {/* Day Marking Form */}
-        {selectedDay && (
-          <Paper sx={{ p: 2 }}>
-            <Typography variant="subtitle2" gutterBottom>
-              Mark {dayjs(selectedDay.date).format('MMMM D, YYYY')}
+        {day && (
+          <Box
+            component="section"
+            aria-labelledby="mark-day-heading"
+            sx={{
+              mt: 3,
+              p: 2,
+              borderRadius: 3,
+              border: (t) => `1px solid ${t.tokens.line.default}`,
+              backgroundColor: (t) => t.tokens.surface.card,
+            }}
+          >
+            <Typography id="mark-day-heading" variant="subtitle2" component="h3" gutterBottom>
+              {dayjs(day.date).format('dddd, MMMM D')}
             </Typography>
-
             <ToggleButtonGroup
               value={dayStatus}
               exclusive
-              onChange={(_, value) => value && setDayStatus(value)}
-              fullWidth
+              size="small"
+              aria-labelledby="mark-day-heading"
+              onChange={(_, value: ChallengeDayStatus | null) => value && setDayStatus(value)}
               sx={{ mb: 2 }}
             >
-              <ToggleButton value={ChallengeDayStatus.COMPLETED} color="success">
-                <CheckCircle sx={{ mr: 1 }} />
-                Completed
+              <ToggleButton value={ChallengeDayStatus.COMPLETED} sx={{ px: 2 }}>
+                Done
               </ToggleButton>
-              <ToggleButton value={ChallengeDayStatus.FAILED} color="error">
-                <Cancel sx={{ mr: 1 }} />
-                Failed
+              <ToggleButton value={ChallengeDayStatus.FAILED} sx={{ px: 2 }}>
+                Missed
+              </ToggleButton>
+              <ToggleButton value={ChallengeDayStatus.SKIPPED} sx={{ px: 2 }}>
+                Skipped
               </ToggleButton>
             </ToggleButtonGroup>
-
             <TextField
               fullWidth
               size="small"
               label="Note (optional)"
               value={dayNote}
               onChange={(e) => setDayNote(e.target.value)}
-              placeholder="How did today go?"
+              placeholder="How did it go?"
               sx={{ mb: 2 }}
             />
-
             <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
-              <Button onClick={handleCancelDayEdit}>Cancel</Button>
-              <Button variant="contained" onClick={handleSaveDay}>
+              <Button onClick={() => setDay(null)} sx={{ color: 'text.primary' }}>
+                Cancel
+              </Button>
+              <Button variant="contained" onClick={saveDay}>
                 Save
               </Button>
             </Box>
-          </Paper>
+          </Box>
         )}
 
-        <Typography
-          variant="caption"
-
-          sx={{ color: 'text.secondary', mt: 2, display: 'block', textAlign: 'center' }}
-        >
-          {dayjs(selectedChallenge.startDate).format('MMM D')} -{' '}
-          {dayjs(selectedChallenge.endDate).format('MMM D, YYYY')}
+        <Typography variant="caption" component="p" sx={{ color: 'text.secondary', mt: 3 }}>
+          {dayjs(selected.startDate).format('MMM D')} to{' '}
+          {dayjs(selected.endDate).format('MMM D, YYYY')}
         </Typography>
+        {deleteDialog}
       </Box>
     );
   }
 
-  // List view
   return (
     <Box sx={{ width: '100%', maxWidth: 600 }}>
-      {/* Header */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <EmojiEvents color="primary" />
-          <Typography variant="h5" sx={{ fontWeight: 600 }}>
-            Challenges
-          </Typography>
-        </Box>
-        <Button
-          startIcon={<Add />}
-          variant="contained"
-          size="small"
-          onClick={() => setCreateDialogOpen(true)}
-        >
-          New Challenge
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+        <Typography variant="h5" component="h2">
+          Challenges
+        </Typography>
+        <Button startIcon={<Add />} variant="contained" onClick={() => setCreateOpen(true)}>
+          New challenge
         </Button>
       </Box>
 
-      {/* Tabs */}
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
-        <Tab label={`Active (${activeCount})`} />
-        <Tab label={`Completed (${completedCount})`} />
+      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 1 }} aria-label="Challenges">
+        <Tab label={`Active (${active.length})`} />
+        <Tab label={`Finished (${finished.length})`} />
         <Tab label="All" />
       </Tabs>
 
-      {/* Content */}
       {loading ? (
-        <Box sx={{ textAlign: 'center', py: 4 }}>
-          <Typography sx={{ color: 'text.secondary' }}>Loading challenges...</Typography>
+        <Box aria-busy="true" sx={{ pt: 2 }}>
+          <Skeleton variant="text" width="40%" />
+          <Skeleton variant="rounded" height={4} sx={{ my: 1.5, maxWidth: 360 }} />
+          <Skeleton variant="text" width="30%" />
         </Box>
-      ) : filteredChallenges.length === 0 ? (
-        <Alert severity="info" sx={{ mt: 2 }}>
-          {tab === 0 ? 'No active challenges. Create one to get started!' : 'No challenges found.'}
-        </Alert>
+      ) : shown.length === 0 ? (
+        <Box sx={{ py: 4, maxWidth: 440 }}>
+          {tab === 0 ? (
+            <>
+              <Typography variant="body1" gutterBottom>
+                No challenge running.
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                A challenge is a promise to yourself for a set number of days, like writing every
+                morning for 30 days. Mark each day as you go.
+              </Typography>
+            </>
+          ) : (
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              Challenges you finish will appear here.
+            </Typography>
+          )}
+        </Box>
       ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {filteredChallenges.map((challenge) => (
+        <Box component="ul" sx={{ m: 0, p: 0 }}>
+          {shown.map((challenge) => (
             <ChallengeCard
               key={challenge.id}
               challenge={challenge}
-              onClick={() => setSelectedChallenge(challenge)}
-              onMenuClick={(e) => {
-                setMenuAnchor(e.currentTarget as HTMLElement);
-                setMenuChallenge(challenge);
-              }}
+              onClick={() => setSelected(challenge)}
+              onMenuClick={(e) => setMenu({ anchor: e.currentTarget, challenge })}
             />
           ))}
         </Box>
       )}
 
       <CreateChallengeDialog
-        open={createDialogOpen}
-        onClose={() => setCreateDialogOpen(false)}
-        onSubmit={handleCreateChallenge}
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onSubmit={create}
       />
 
-      <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
-        <MenuItem onClick={handleDeleteChallenge} sx={{ color: 'error.main' }}>
-          Delete Challenge
+      <Menu anchorEl={menu?.anchor} open={Boolean(menu)} onClose={() => setMenu(null)}>
+        <MenuItem
+          onClick={() => {
+            setToDelete(menu!.challenge);
+            setMenu(null);
+          }}
+          sx={{ color: 'error.main' }}
+        >
+          Delete…
         </MenuItem>
       </Menu>
+      {deleteDialog}
     </Box>
   );
 };

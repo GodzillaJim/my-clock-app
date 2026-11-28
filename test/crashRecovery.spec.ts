@@ -90,10 +90,12 @@ describe('crash recovery', () => {
 
     // 3. Relaunch on the same profile: the interrupted session is offered
     ({ app: running, page } = await relaunch());
-    await page.getByText('Session Interrupted').waitFor({ timeout: 15000 });
-    const banner = page.getByRole('alert').filter({ hasText: 'Session Interrupted' });
-    await expect(banner.innerText()).resolves.toMatch(/0\/1 segments/);
-    await expect(banner.innerText()).resolves.toMatch(/1 segments \(\d+m\) remained/);
+    const banner = page.getByRole('region', { name: 'Your last session ended early' });
+    await banner.waitFor({ timeout: 15000 });
+    // About 5 s ran before the kill: too little to mention, so only the time left is told
+    await expect(banner.innerText()).resolves.toMatch(
+      /It stopped at .+, with \d+ min of focus still to go\./,
+    );
 
     // 4. Resume continues with the time that was left, not a fresh 25 minutes
     await banner.getByRole('button', { name: 'Resume' }).click();
@@ -127,6 +129,6 @@ describe('crash recovery', () => {
     ({ app: running, page } = await launch());
     await timerStatus(page, 'Ready').waitFor({ timeout: 15000 });
     await page.waitForTimeout(1500);
-    expect(await page.getByText('Session Interrupted').count()).toBe(0);
+    expect(await page.getByText('Your last session ended early').count()).toBe(0);
   }, 90_000);
 });

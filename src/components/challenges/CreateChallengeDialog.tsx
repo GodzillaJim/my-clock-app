@@ -16,7 +16,6 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs, { Dayjs } from 'dayjs';
-import { EmojiEvents } from '@mui/icons-material';
 import {
   ChallengeDurationPreset,
   createChallengeDays,
@@ -105,38 +104,33 @@ export const CreateChallengeDialog: React.FC<CreateChallengeDialogProps> = ({
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-        <DialogTitle>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <EmojiEvents color="primary" />
-            Create New Challenge
-          </Box>
-        </DialogTitle>
+        <DialogTitle>New challenge</DialogTitle>
 
         <DialogContent>
           <Stack spacing={3} sx={{ mt: 1 }}>
             <TextField
               fullWidth
-              label="Challenge Name"
+              label="What will you do each day?"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., 30 Days of Meditation"
+              placeholder="Write every morning"
               error={!name.trim() && name !== ''}
-              helperText={!name.trim() && name !== '' ? 'Name is required' : ''}
+              helperText={!name.trim() && name !== '' ? 'Give it a short name.' : ''}
             />
 
             <TextField
               fullWidth
               multiline
               rows={2}
-              label="Description (optional)"
+              label="Why it matters (optional)"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="What is this challenge about?"
+              placeholder="A sentence to come back to on a hard day"
             />
 
             <Box>
               <Typography variant="subtitle2" gutterBottom>
-                Duration
+                Length
               </Typography>
               <ToggleButtonGroup
                 value={durationType}
@@ -145,16 +139,17 @@ export const CreateChallengeDialog: React.FC<CreateChallengeDialogProps> = ({
                 fullWidth
                 size="small"
               >
-                <ToggleButton value={7}>7 Days</ToggleButton>
-                <ToggleButton value={30}>30 Days</ToggleButton>
-                <ToggleButton value={90}>90 Days</ToggleButton>
-                <ToggleButton value="custom">Custom</ToggleButton>
+                <ToggleButton value={7}>7 days</ToggleButton>
+                <ToggleButton value={30}>30 days</ToggleButton>
+                <ToggleButton value={90}>90 days</ToggleButton>
+                <ToggleButton value="custom">Choose dates</ToggleButton>
               </ToggleButtonGroup>
             </Box>
 
             <Box sx={{ display: 'flex', gap: 2 }}>
               <DatePicker
-                label="Start Date"
+                label="Starts"
+                format="MMM D, YYYY"
                 value={startDate}
                 onChange={(value) => value && setStartDate(value)}
                 slotProps={{ textField: { fullWidth: true, size: 'small' } }}
@@ -162,7 +157,8 @@ export const CreateChallengeDialog: React.FC<CreateChallengeDialogProps> = ({
 
               {durationType === 'custom' ? (
                 <DatePicker
-                  label="End Date"
+                  label="Ends"
+                  format="MMM D, YYYY"
                   value={customEndDate}
                   onChange={(value) => value && setCustomEndDate(value)}
                   minDate={startDate.add(1, 'day')}
@@ -172,25 +168,22 @@ export const CreateChallengeDialog: React.FC<CreateChallengeDialogProps> = ({
                 <TextField
                   fullWidth
                   size="small"
-                  label="End Date"
+                  label="Ends"
                   value={getEndDate().format('MMM D, YYYY')}
                   disabled
                 />
               )}
             </Box>
 
-            <Box sx={{ p: 2, backgroundColor: 'action.hover', borderRadius: 2 }}>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                Challenge will run for <strong>{getDurationDays()} days</strong> from{' '}
-                <strong>{startDate.format('MMM D')}</strong> to{' '}
-                <strong>{getEndDate().format('MMM D, YYYY')}</strong>
-              </Typography>
-            </Box>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {getDurationDays()} days, from {startDate.format('MMM D')} to{' '}
+              {getEndDate().format('MMM D, YYYY')}. You mark each day as done or missed.
+            </Typography>
           </Stack>
         </DialogContent>
 
-        <DialogActions>
-          <Button onClick={handleClose} disabled={isSubmitting}>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={handleClose} disabled={isSubmitting} sx={{ color: 'text.primary' }}>
             Cancel
           </Button>
           <Button
@@ -198,7 +191,7 @@ export const CreateChallengeDialog: React.FC<CreateChallengeDialogProps> = ({
             variant="contained"
             disabled={isSubmitting || !name.trim()}
           >
-            {isSubmitting ? 'Creating...' : 'Create Challenge'}
+            {isSubmitting ? 'Starting…' : 'Start challenge'}
           </Button>
         </DialogActions>
       </Dialog>

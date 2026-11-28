@@ -68,7 +68,7 @@ describe('START', () => {
     expect(state.plan!.segments[0].actualStartTime).toBe(T0);
     expect(state.plan!.expectedEndTime).toBe(T0 + 4 * MIN);
     expect(effects.map((e) => e.type)).toEqual(['savePlan', 'savePlanSnapshot', 'notify']);
-    expect(of(effects, 'notify')[0].notification.title).toBe('Focus Started');
+    expect(of(effects, 'notify')[0].notification.title).toBe('Focus started');
   });
 
   it('truncates the last segment to the time that is left', () => {
@@ -140,12 +140,12 @@ describe('TICK', () => {
       completionStatus: CompletionStatus.COMPLETED,
       pausedTime: 0,
     });
-    expect(of(effects, 'notify').at(-1)!.notification.title).toBe('Break Time!');
+    expect(of(effects, 'notify').at(-1)!.notification.title).toBe('Time for a break');
   });
 
   it('announces focus again after a break', () => {
     const { effects } = run([start(4), ...ticks(T0, T0 + MIN), ...ticks(T0 + MIN, T0 + 3 * MIN)]);
-    expect(of(effects, 'notify').at(-1)!.notification.title).toBe('Focus Time!');
+    expect(of(effects, 'notify').at(-1)!.notification.title).toBe('Back to focus');
   });
 
   it('completes the plan after the last segment', () => {
@@ -477,7 +477,7 @@ describe('RESUME_PLAN', () => {
     expect(old.segments.map((s) => s.status)).toEqual(['completed', 'skipped', 'skipped']);
     expect(old.segments[1].actualDuration).toBe(120);
     expect(old.totalElapsed).toBe(1620);
-    expect(of(effects, 'notify')[0].notification.title).toBe('Session Resumed');
+    expect(of(effects, 'notify')[0].notification.title).toBe('Session resumed');
   });
 
   it('does nothing when no work is left or a session is running', () => {

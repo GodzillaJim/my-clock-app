@@ -71,7 +71,7 @@ describe('useCountdown', () => {
     expect(result.current.isActive).toBe(false);
     expect(mocks.notificationService.showNotification).toHaveBeenCalledTimes(1);
     expect(mocks.notificationService.showNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Timer Complete' }),
+      expect.objectContaining({ title: 'Timer done' }),
     );
   });
 
