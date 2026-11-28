@@ -1,18 +1,13 @@
-import { getTodayDateString, type SessionPlan } from '@/features/timer/types';
+import type { SessionPlan } from '@/features/timer/types';
 import type { FocusDb } from '../db';
 import type { HistoryService } from './history';
 import type { StatsService } from './stats';
 import { createLogger } from '@/services/logger';
+import { localDate } from '@/lib/dates';
 
 const log = createLogger('plans');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Local `YYYY-MM-DD`, matching how plans are queried by day. */
-const localDate = (ms: number) => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 /**
  * The plan a crash left `active`, closed out as `interrupted` at its last saved
@@ -68,10 +63,7 @@ export function createPlanService(db: FocusDb, history: HistoryService, stats: S
     async reconcileOrphans(): Promise<SessionPlan[]> {
       try {
         const now = Date.now();
-        const plans = await db.plans.getByDateRange(
-          localDate(now - 90 * DAY_MS),
-          getTodayDateString(),
-        );
+        const plans = await db.plans.getByDateRange(localDate(now - 90 * DAY_MS), localDate());
         const orphans = plans.filter((p) => p.status === 'active');
         if (orphans.length === 0) return [];
 

@@ -8,10 +8,10 @@ import {
   SegmentStatus,
   CompletionStatus,
   AppSettings,
-  getTodayDateString,
   DailyHistory,
 } from '@/features/timer/types';
 import { datesUpTo } from '@/features/stats/stats';
+import { localDate, startOfLocalDay } from '@/lib/dates';
 import { todaySummary } from '@/features/stats/historyCopy';
 import { services } from '@/services/domain';
 import { FocusHeatmap } from './FocusHeatmap';
@@ -29,15 +29,14 @@ interface HistoryViewProps {
 
 const HEATMAP_WEEKS = 12;
 
-/** "Today", "Yesterday", or "Monday, November 23" for a store date. */
+/** "Today", "Yesterday", or "Monday, November 23" for a local calendar date. */
 const dayLabel = (date: string, today: string): string => {
   if (date === today) return 'Today';
   if (date === datesUpTo(today, 2)[0]) return 'Yesterday';
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
+  return startOfLocalDay(date).toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
-    timeZone: 'UTC',
   });
 };
 
@@ -104,7 +103,7 @@ const HistorySkeleton: React.FC = () => (
 /** Your focus over time: a sentence about today, twelve weeks of days, and one day in detail. */
 export const HistoryView: React.FC<HistoryViewProps> = ({ settings, onClose, onResumePlan }) => {
   const theme = useTheme();
-  const today = getTodayDateString();
+  const today = localDate();
 
   const [stats, setStats] = useState<LifetimeStats | null>(null);
   const [focusByDate, setFocusByDate] = useState<Map<string, number>>(new Map());

@@ -137,6 +137,7 @@ _Exit criteria: Design review and a WCAG 2.1 AA audit both pass; the first-run e
 - [ ] [#65](https://github.com/GodzillaJim/my-clock-app/issues/65) Windows-native integration
 - [ ] [#99](https://github.com/GodzillaJim/my-clock-app/issues/99) visible tool switcher in the Zen layout
 - [ ] [#102](https://github.com/GodzillaJim/my-clock-app/issues/102) polish Challenges
+- [x] [#118](https://github.com/GodzillaJim/my-clock-app/issues/118) file days by local date instead of UTC
 
 ---
 

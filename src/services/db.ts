@@ -6,19 +6,20 @@
 import type { ElectronAPI, KvKey, KvValues, PlanSnapshot } from '../../electron/ipc/contract';
 import type { Challenge, DailyHistory, SessionPlan, SessionRecord } from '@/features/timer/types';
 import { createLogger } from '@/services/logger';
+import { addDays, localDate, startOfLocalDay } from '@/lib/dates';
 
 export type FocusDb = ElectronAPI['db'];
 
 /** Values cross the IPC boundary by structured clone; the memory store copies the same way. */
 const copy = <T>(value: T): T => structuredClone(value);
 
-/** `YYYY-MM-DD` of a session's start, as the sessions table stores it (UTC). */
-const sessionDate = (s: SessionRecord) => new Date(s.startTime).toISOString().split('T')[0];
+/** The local day a session started on, as the sessions table files it. */
+const sessionDate = (s: SessionRecord) => localDate(new Date(s.startTime));
 
 /** Local-time bounds of a date range, as the plans repository queries them. */
 const localRange = (start: string, end: string): [number, number] => [
-  new Date(`${start}T00:00:00`).getTime(),
-  new Date(`${end}T23:59:59.999`).getTime(),
+  startOfLocalDay(start).getTime(),
+  startOfLocalDay(addDays(end, 1)).getTime() - 1,
 ];
 
 /** An in-memory `FocusDb` with the same semantics as the SQLite repositories. */

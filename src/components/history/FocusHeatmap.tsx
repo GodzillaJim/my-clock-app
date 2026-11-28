@@ -1,6 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import { Box, Typography, Tooltip, useTheme, alpha } from '@mui/material';
 import { datesUpTo } from '@/features/stats/stats';
+import { startOfLocalDay } from '@/lib/dates';
 import { formatSpan } from '@/features/stats/historyCopy';
 import { motion, radius } from '@/theme/tokens';
 
@@ -32,14 +33,13 @@ const levelFor = (seconds: number): number => {
 
 const LEVEL_NAMES = ['None', 'Under 30 min', '30 min to 1 h', '1 to 2 h', '2 h or more'];
 
-/** Store dates are UTC days, so the grid is laid out in UTC too. */
-const parse = (date: string) => new Date(`${date}T00:00:00Z`);
+/** Store dates are local calendar days, so the grid is laid out in local time. */
+const parse = startOfLocalDay;
 const longLabel = (date: string) =>
   parse(date).toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
-    timeZone: 'UTC',
   });
 
 /**
@@ -60,7 +60,7 @@ export const FocusHeatmap: React.FC<FocusHeatmapProps> = ({
   const { dates, columns, monthLabels } = useMemo(() => {
     const all = datesUpTo(today, weeks * 7);
     // Pad the front so each column runs Sunday to Saturday
-    const lead = parse(all[0]).getUTCDay();
+    const lead = parse(all[0]).getDay();
     const padded: (string | null)[] = [...Array<null>(lead).fill(null), ...all];
     while (padded.length % 7 !== 0) padded.push(null);
     const cols: (string | null)[][] = [];
@@ -71,7 +71,7 @@ export const FocusHeatmap: React.FC<FocusHeatmapProps> = ({
     cols.forEach((col, ci) => {
       const first = col.find(Boolean);
       if (!first) return;
-      const month = parse(first).getUTCMonth();
+      const month = parse(first).getMonth();
       if (month !== lastMonth) {
         lastMonth = month;
         labels.push({ col: ci, text: MONTHS[month] });

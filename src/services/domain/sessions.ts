@@ -1,5 +1,5 @@
 import type { SessionRecord } from '@/features/timer/types';
-import { utcDate } from '@/features/stats/stats';
+import { localDate } from '@/lib/dates';
 import type { FocusDb } from '../db';
 import type { HistoryService } from './history';
 
@@ -9,7 +9,7 @@ export function createSessionService(db: FocusDb, history: HistoryService) {
     /** Stores a session and refreshes the summary of the day it started on. */
     async add(session: SessionRecord): Promise<void> {
       await db.sessions.save(session);
-      await history.updateDay(utcDate(new Date(session.startTime).getTime()));
+      await history.updateDay(localDate(new Date(session.startTime)));
     },
   };
 }

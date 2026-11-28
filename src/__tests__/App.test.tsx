@@ -3,8 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/App';
 import { FocusTimerProvider } from '@/features/timer/FocusTimerContext';
-import { getTodayDateString } from '@/features/timer/types';
 import { emptyDay, emptyLifetimeStats } from '@/features/stats/stats';
+import { localDate } from '@/lib/dates';
 
 const mocks = vi.hoisted(() => ({
   settings: { focusDuration: 30 },
@@ -31,7 +31,7 @@ vi.mock('@/services/domain', () => ({
       save: vi.fn(() => Promise.resolve()),
     },
     history: {
-      today: vi.fn(async () => emptyDay(getTodayDateString(), Date.now())),
+      today: vi.fn(async () => emptyDay(localDate(), Date.now())),
       byDate: vi.fn(() => Promise.resolve(null)),
       forPeriod: vi.fn(() => Promise.resolve([])),
     },

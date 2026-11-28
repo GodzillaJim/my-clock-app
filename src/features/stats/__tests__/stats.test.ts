@@ -9,7 +9,7 @@ import {
   summarizeDay,
   summarizeLifetime,
   summarizePeriod,
-  utcDate,
+  datesUpTo,
 } from '../stats';
 import {
   ChallengeDayStatus,
@@ -20,7 +20,10 @@ import {
   type DailyHistory,
   type SessionPlan,
   type SessionRecord,
+  createChallengeDays,
 } from '@/features/timer/types';
+import { localDate } from '@/lib/dates';
+import { useTimezone } from '@/__tests__/timezone';
 
 const NOW = Date.parse('2026-03-10T12:00:00Z');
 const HOUR = 3_600_000;
@@ -139,6 +142,72 @@ describe('dayStreaks', () => {
   });
 });
 
+describe('day streaks at local day boundaries', () => {
+  describe('in California (UTC-8)', () => {
+    useTimezone('America/Los_Angeles');
+
+    it('counts an evening session toward today, not tomorrow', () => {
+      // 22:00 on March 9 in California; already March 10 in UTC
+      const now = Date.parse('2026-03-10T06:00:00Z');
+      const evening = s(COMPLETED, { at: now - HOUR });
+      expect(localDate(evening.startTime)).toBe('2026-03-09');
+      const history = [
+        summarizeDay('2026-03-08', [s(COMPLETED, { at: now - 25 * HOUR })], [], now),
+        summarizeDay('2026-03-09', [evening], [], now),
+      ];
+      expect(summarizeLifetime(history, now)).toMatchObject({
+        currentDayStreak: 2,
+        longestDayStreak: 2,
+      });
+    });
+
+    it('keeps a streak across the spring-forward night', () => {
+      // March 8, 2026 is 23 hours long here
+      expect(dayStreaks(['2026-03-07', '2026-03-08', '2026-03-09'], '2026-03-09')).toEqual({
+        current: 3,
+        longest: 3,
+      });
+      expect(datesUpTo('2026-03-10', 4)).toEqual([
+        '2026-03-07',
+        '2026-03-08',
+        '2026-03-09',
+        '2026-03-10',
+      ]);
+      expect(createChallengeDays('2026-03-07', '2026-03-09').map((d) => d.date)).toEqual([
+        '2026-03-07',
+        '2026-03-08',
+        '2026-03-09',
+      ]);
+    });
+  });
+
+  describe('in Nairobi (UTC+3)', () => {
+    useTimezone('Africa/Nairobi');
+
+    it('counts a session after midnight toward the new day, not yesterday', () => {
+      // 01:30 on March 10 in Nairobi; still March 9 in UTC
+      const now = Date.parse('2026-03-09T22:30:00Z');
+      expect(localDate(now)).toBe('2026-03-10');
+      expect(dayStreaks(['2026-03-09', '2026-03-10'], localDate(now))).toEqual({
+        current: 2,
+        longest: 2,
+      });
+      // Yesterday's activity alone no longer counts as today
+      const history = [summarizeDay('2026-03-09', [s(COMPLETED, { at: now - 5 * HOUR })], [], now)];
+      expect(summarizeLifetime(history, now).currentDayStreak).toBe(0);
+    });
+
+    it('measures a period back from the local today', () => {
+      const now = Date.parse('2026-03-09T22:30:00Z'); // March 10, 01:30
+      const history = [
+        summarizeDay('2026-03-03', [s(COMPLETED, { at: now - 7 * 24 * HOUR })], [], now),
+        summarizeDay('2026-03-02', [s(COMPLETED, { at: now - 8 * 24 * HOUR })], [], now),
+      ];
+      expect(summarizePeriod(history, 7, now).daysActive).toBe(1);
+    });
+  });
+});
+
 const day = (date: string, sessions: SessionRecord[], extra: Partial<DailyHistory> = {}) => ({
   ...summarizeDay(date, sessions, [], NOW),
   ...extra,
@@ -217,7 +286,7 @@ describe('challenges', () => {
   });
 
   it('decides the outcome only once the challenge is over and fully marked', () => {
-    const today = utcDate(NOW);
+    const today = localDate(NOW);
     expect(challengeStatus(challenge([C, C, C, C, F]), today)).toBe(ChallengeStatus.COMPLETED);
     expect(challengeStatus(challenge([C, C, C, F, F]), today)).toBe(ChallengeStatus.FAILED);
     expect(challengeStatus(challenge([C, P]), today)).toBe(ChallengeStatus.ACTIVE);

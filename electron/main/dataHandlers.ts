@@ -11,6 +11,7 @@ import {
   listBackups,
   restoreBackup,
 } from './database/dataTransfer';
+import { localDate } from '../../src/lib/dates';
 import { createLogger } from './logger';
 
 const log = createLogger('data');
@@ -42,7 +43,7 @@ export function registerDataHandlers(db: Database.Database, getWindow: () => Bro
   };
 
   handle('data:export', async () => {
-    const date = new Date().toISOString().split('T')[0];
+    const date = localDate();
     const options = {
       title: 'Export Focus Sessions data',
       defaultPath: path.join(app.getPath('documents'), `focus-sessions-export-${date}.json`),

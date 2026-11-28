@@ -1,7 +1,8 @@
-import { getTodayDateString, type DailyHistory } from '@/features/timer/types';
+import type { DailyHistory } from '@/features/timer/types';
 import { emptyDay, summarizeDay } from '@/features/stats/stats';
 import type { FocusDb } from '../db';
 import { createLogger } from '@/services/logger';
+import { localDate } from '@/lib/dates';
 
 const log = createLogger('history');
 
@@ -23,7 +24,7 @@ export function createHistoryService(db: FocusDb) {
     byDate,
 
     async today(): Promise<DailyHistory> {
-      const date = getTodayDateString();
+      const date = localDate();
       return (await byDate(date)) ?? emptyDay(date, Date.now());
     },
 

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { type ElectronApplication, type Page, _electron as electron } from 'playwright';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { ElectronAPI } from '../electron/ipc/contract';
+import { localDate } from '../src/lib/dates';
 
 /** The timer's status word (Focus, Break, Paused, Ready), matched case-insensitively. */
 const timerStatus = (page: Page, text: string) =>
@@ -37,11 +38,10 @@ const start = () =>
 
 /** Statuses of today's plans, as stored. */
 const planStatuses = () =>
-  page.evaluate(async () => {
-    const today = new Date().toISOString().split('T')[0];
+  page.evaluate(async (today) => {
     const plans = await (window as unknown as BridgeWindow).electronAPI.db.plans.getByDate(today);
     return plans.map((p) => p.status);
-  });
+  }, localDate());
 
 beforeAll(async () => {
   userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'focus-layouts-'));

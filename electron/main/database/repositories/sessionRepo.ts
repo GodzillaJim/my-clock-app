@@ -4,6 +4,7 @@ import type {
   SessionRecord,
   SessionType,
 } from '../../../../src/features/timer/types';
+import { localDate } from '../../../../src/lib/dates';
 import { retentionCutoff } from '../retention';
 
 interface SessionRow {
@@ -37,7 +38,8 @@ function toDbSession(s: SessionRecord): SessionRow {
     completion_status: s.completionStatus,
     remaining_time: s.remainingTime,
     plan_id: null,
-    created_date: start.toISOString().split('T')[0],
+    // The local calendar day it started on (the main process has the user's timezone)
+    created_date: localDate(start),
   };
 }
 

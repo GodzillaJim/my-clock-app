@@ -1,5 +1,6 @@
 import type { Challenge, ChallengeDayStatus } from '@/features/timer/types';
-import { challengeProgress, challengeStatus, utcDate } from '@/features/stats/stats';
+import { challengeProgress, challengeStatus } from '@/features/stats/stats';
+import { localDate } from '@/lib/dates';
 import type { FocusDb } from '../db';
 import { createLogger } from '@/services/logger';
 
@@ -67,7 +68,7 @@ export function createChallengeService(db: FocusDb) {
       const now = new Date();
       challenge.days[index] = { ...challenge.days[index], status, note, markedAt: now };
       const updated: Challenge = { ...challenge, ...challengeProgress(challenge), updatedAt: now };
-      updated.status = challengeStatus(updated, utcDate(now.getTime()));
+      updated.status = challengeStatus(updated, localDate(now));
       await db.challenges.save(updated);
       return updated;
     },

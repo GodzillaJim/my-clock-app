@@ -1,11 +1,7 @@
-import {
-  DEFAULT_SETTINGS,
-  getTodayDateString,
-  type AppSettings,
-  type AppState,
-} from '@/features/timer/types';
+import { DEFAULT_SETTINGS, type AppSettings, type AppState } from '@/features/timer/types';
 import type { FocusDb } from '../db';
 import { createLogger } from '@/services/logger';
+import { localDate } from '@/lib/dates';
 
 const log = createLogger('settings');
 
@@ -31,7 +27,7 @@ export function createSettingsService(db: FocusDb) {
         currentSession: null,
         dailyHistory: null,
         settings: DEFAULT_SETTINGS,
-        lastActiveDate: getTodayDateString(),
+        lastActiveDate: localDate(),
       };
       try {
         const saved = await db.kv.get('app_state');
@@ -41,9 +37,9 @@ export function createSettingsService(db: FocusDb) {
           ...saved,
           settings: migrateSettings(saved.settings),
         };
-        if (state.lastActiveDate !== getTodayDateString()) {
+        if (state.lastActiveDate !== localDate()) {
           state.currentSession = null;
-          state.lastActiveDate = getTodayDateString();
+          state.lastActiveDate = localDate();
         }
         return state;
       } catch (error) {

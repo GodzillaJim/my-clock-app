@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Box, Typography, useTheme, alpha } from '@mui/material';
 import { LifetimeStats } from '@/features/timer/types';
 import { clockLabel, formatSpan, paceSummary } from '@/features/stats/historyCopy';
+import { startOfLocalDay } from '@/lib/dates';
 
 interface RhythmTrendsProps {
   stats: LifetimeStats;
@@ -11,11 +12,10 @@ interface RhythmTrendsProps {
 }
 
 const dayLabel = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
+  startOfLocalDay(date).toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
-    timeZone: 'UTC',
   });
 
 /** Thirty days as quiet bars; today is the one solid bar. */
