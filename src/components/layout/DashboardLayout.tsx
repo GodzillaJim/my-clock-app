@@ -13,6 +13,7 @@ interface DashboardLayoutProps {
   onOpenSettings: () => void;
   onOpenHistory: () => void;
   onReportProblem: () => void;
+  onShowShortcuts: () => void;
   currentTool: number;
   onToolChange: (tool: number) => void;
 }
@@ -22,6 +23,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   onOpenSettings,
   onOpenHistory,
   onReportProblem,
+  onShowShortcuts,
   currentTool,
   onToolChange,
 }) => {
@@ -40,6 +42,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         onOpenSettings={onOpenSettings}
         onOpenHistory={onOpenHistory}
         onReportProblem={onReportProblem}
+        onShowShortcuts={onShowShortcuts}
       />
 
       {/* Main Content Area */}

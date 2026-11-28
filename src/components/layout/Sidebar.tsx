@@ -7,6 +7,7 @@ import {
   Settings,
   History,
   BugReportOutlined,
+  KeyboardOutlined,
   EmojiEvents,
 } from '@mui/icons-material';
 import { TOOLS, ariaShortcut } from '@/features/timer/tools';
@@ -17,6 +18,7 @@ interface SidebarProps {
   onOpenSettings: () => void;
   onOpenHistory: () => void;
   onReportProblem: () => void;
+  onShowShortcuts: () => void;
 }
 
 const ICONS = [
@@ -33,10 +35,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenSettings,
   onOpenHistory,
   onReportProblem,
+  onShowShortcuts,
 }) => {
   const actions = [
     { icon: <History />, label: 'History', shortcut: 'Ctrl+H', onClick: onOpenHistory },
     { icon: <Settings />, label: 'Settings', shortcut: 'Ctrl+S', onClick: onOpenSettings },
+    {
+      icon: <KeyboardOutlined />,
+      label: 'Keyboard shortcuts',
+      shortcut: '?',
+      onClick: onShowShortcuts,
+    },
     { icon: <BugReportOutlined />, label: 'Report a problem', onClick: onReportProblem },
   ];
 
@@ -99,7 +108,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title={action.shortcut ? `${action.label} (${action.shortcut})` : action.label}
             placement="right"
           >
-            <IconButton aria-label={action.label} onClick={action.onClick} sx={item}>
+            <IconButton
+              aria-label={action.label}
+              aria-keyshortcuts={action.shortcut && ariaShortcut(action.shortcut)}
+              onClick={action.onClick}
+              sx={item}
+            >
               {action.icon}
             </IconButton>
           </Tooltip>
