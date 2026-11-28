@@ -1,19 +1,8 @@
 import React from 'react';
-import {
-  Box,
-  Typography,
-  FormControl,
-  FormGroup,
-  FormControlLabel,
-  Switch,
-  Select,
-  MenuItem,
-  Divider,
-  ToggleButton,
-  ToggleButtonGroup,
-} from '@mui/material';
+import { Box, MenuItem, Select, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import type { AppSettings } from '@/features/timer/types';
 import type { SettingsSectionProps } from './types';
+import { SettingGroup, SettingRow } from '../SettingRow';
 
 const THEMES: { value: AppSettings['theme']; label: string }[] = [
   { value: 'system', label: 'Match Windows' },
@@ -21,66 +10,50 @@ const THEMES: { value: AppSettings['theme']; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ];
 
-/** Theme, layout and tray behaviour. */
-export const AppearanceSection: React.FC<SettingsSectionProps> = ({ settings, onChange }) => {
-  return (
-    <Box>
-      <Typography variant="h6" id="theme-label" gutterBottom>
-        Theme
-      </Typography>
-      <ToggleButtonGroup
-        exclusive
-        size="small"
-        aria-labelledby="theme-label"
-        value={settings.theme}
-        onChange={(_, value: AppSettings['theme'] | null) => value && onChange('theme', value)}
-      >
-        {THEMES.map(({ value, label }) => (
-          <ToggleButton key={value} value={value} sx={{ px: 2 }}>
-            {label}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
+const LAYOUTS: { value: AppSettings['layout']; label: string }[] = [
+  { value: 'zen', label: 'Zen: just the timer' },
+  { value: 'dashboard', label: 'Dashboard: timer, tools and today' },
+  { value: 'commandCenter', label: 'Command Center: timer, plan and today' },
+];
 
-      <Divider sx={{ my: 3 }} />
-
-      <Typography variant="h6" gutterBottom>
-        Layout
-      </Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
-        How the timer and your day are arranged
-      </Typography>
-      <FormControl sx={{ minWidth: 300 }}>
-        <Select
-          value={settings.layout || 'zen'}
-          onChange={(e) =>
-            onChange('layout', e.target.value as 'zen' | 'dashboard' | 'commandCenter')
-          }
-          size="small"
-        >
-          <MenuItem value="zen">Zen Minimal - Clean, centered timer</MenuItem>
-          <MenuItem value="dashboard">Dashboard - Sidebar with stats panel</MenuItem>
-          <MenuItem value="commandCenter">Command Center - All-in-one with timeline</MenuItem>
-        </Select>
-      </FormControl>
-
-      <Divider sx={{ my: 3 }} />
-
-      <Typography variant="h6" gutterBottom>
-        System Integration
-      </Typography>
-
-      <FormGroup>
-        <FormControlLabel
-          control={
-            <Switch
-              checked={settings.minimizeToSystemTray}
-              onChange={(e) => onChange('minimizeToSystemTray', e.target.checked)}
-            />
-          }
-          label="Minimize to system tray"
-        />
-      </FormGroup>
-    </Box>
-  );
-};
+/** Theme and layout. */
+export const AppearanceSection: React.FC<SettingsSectionProps> = ({ settings, onChange }) => (
+  <Box>
+    <SettingGroup title="Look">
+      <SettingRow label="Theme">
+        {({ labelId }) => (
+          <ToggleButtonGroup
+            exclusive
+            size="small"
+            aria-labelledby={labelId}
+            value={settings.theme}
+            onChange={(_, value: AppSettings['theme'] | null) => value && onChange('theme', value)}
+          >
+            {THEMES.map(({ value, label }) => (
+              <ToggleButton key={value} value={value} sx={{ px: 1.5 }}>
+                {label}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+        )}
+      </SettingRow>
+      <SettingRow label="Layout" description="How the timer and your day are arranged.">
+        {({ labelId }) => (
+          <Select
+            value={settings.layout || 'zen'}
+            onChange={(e) => onChange('layout', e.target.value as AppSettings['layout'])}
+            size="small"
+            sx={{ minWidth: 280 }}
+            inputProps={{ 'aria-labelledby': labelId }}
+          >
+            {LAYOUTS.map(({ value, label }) => (
+              <MenuItem key={value} value={value}>
+                {label}
+              </MenuItem>
+            ))}
+          </Select>
+        )}
+      </SettingRow>
+    </SettingGroup>
+  </Box>
+);

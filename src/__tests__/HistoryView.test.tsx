@@ -116,27 +116,29 @@ describe('HistoryView', () => {
 
   it('moves between days with the arrow keys and shows the chosen day', async () => {
     renderHistory();
-    const todayCell = await screen.findByRole('button', { pressed: true });
+    // Looked up directly: a role query across 84 cells is slow under a loaded test run
+    const selected = () => document.querySelector<HTMLElement>('[data-date][aria-pressed="true"]')!;
+    await screen.findByRole('group', { name: /focus per day/i });
+    const todayCell = selected();
     expect(todayCell).toHaveAttribute('data-date', today);
     expect(todayCell).toHaveAttribute('tabindex', '0');
 
     fireEvent.keyDown(todayCell, { key: 'ArrowUp' });
 
     expect(await screen.findByRole('heading', { name: 'Yesterday' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { pressed: true })).toHaveAttribute('data-date', yesterday);
+    expect(selected()).toHaveAttribute('data-date', yesterday);
     expect(mocks.forDate).toHaveBeenCalledWith(yesterday);
     // An interrupted session counts as focus, told as a shorter session
     expect(await screen.findByText(/^35 min of focus in 2 sessions/)).toBeInTheDocument();
     expect(screen.getByText('Shorter session')).toBeInTheDocument();
 
     // Today is the last day; moving past it stays put
-    fireEvent.keyDown(screen.getByRole('button', { pressed: true }), { key: 'End' });
-    await waitFor(() =>
-      expect(screen.getByRole('button', { pressed: true })).toHaveAttribute('data-date', today),
-    );
-    fireEvent.keyDown(screen.getByRole('button', { pressed: true }), { key: 'ArrowRight' });
-    expect(screen.getByRole('button', { pressed: true })).toHaveAttribute('data-date', today);
-  });
+    fireEvent.keyDown(selected(), { key: 'End' });
+    await waitFor(() => expect(selected()).toHaveAttribute('data-date', today));
+    fireEvent.keyDown(selected(), { key: 'ArrowRight' });
+    expect(selected()).toHaveAttribute('data-date', today);
+    expect(selected()).toHaveAccessibleName(/, (2 h of focus|no focus)$/);
+  }, 15_000);
 
   it('invites a first session when there is no history', async () => {
     mocks.recalculate.mockResolvedValue(emptyLifetimeStats());

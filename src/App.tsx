@@ -254,7 +254,12 @@ const App: React.FC = () => {
                   onOpenHistory={() => setHistoryOpen(true)}
                 />
               )}
-              {currentTool === 1 && <ZenCountdownTimer timeFormat={settings.timeFormat} />}
+              {currentTool === 1 && (
+                <ZenCountdownTimer
+                  timeFormat={settings.timeFormat}
+                  showEndTime={settings.showSessionEndTime}
+                />
+              )}
               {currentTool === 2 && <ZenStopwatch />}
             </Box>
           )}

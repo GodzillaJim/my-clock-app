@@ -103,6 +103,14 @@ describe('ZenFocusTimer', () => {
     }
   });
 
+  it('shows when the session ends unless that is turned off', () => {
+    const { unmount } = renderTimer();
+    expect(screen.getByText(/^Ends /)).toBeInTheDocument();
+    unmount();
+    renderTimer({ ...baseSettings, showSessionEndTime: false });
+    expect(screen.queryByText(/^Ends /)).toBeNull();
+  });
+
   it('changes the planned duration with a quick preset', () => {
     renderTimer();
 
