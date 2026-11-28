@@ -37,6 +37,7 @@ import {
   type NewId,
   type PlanSettings,
 } from './plan';
+import { focusSummary } from './format';
 
 export type FocusPhase = 'idle' | 'running' | 'paused' | 'complete';
 
@@ -208,12 +209,22 @@ function pauseAt(state: FocusState, at: number, effects: FocusEffect[] = []): Tr
   };
 }
 
+// ---------------------------------------------------------------------------
+// Notification copy: short, kind and specific (PRODUCT.md). Shown in Windows
+// and in the app, often while the user is in another window.
+// ---------------------------------------------------------------------------
+
+const minutes = (seconds: number) => {
+  const m = Math.max(1, Math.round(seconds / 60));
+  return `${m} ${m === 1 ? 'minute' : 'minutes'}`;
+};
+
 const sleptNotice: FocusEffect = {
   type: 'notify',
   notification: {
     type: 'break_reminder',
     title: 'Session paused',
-    body: 'Your computer went to sleep, so the session was paused. Resume when you are back.',
+    body: "Your computer went to sleep, so the session paused. Resume when you're back.",
   },
 };
 
@@ -254,10 +265,19 @@ function withSegments(
   return { ...plan, segments, totalElapsed: totalElapsed(segments), lastUpdated: now, ...extra };
 }
 
+/** When the next part of a plan begins: a break after focus, or focus after a break. */
 const segmentNotification = (segment: SessionPlanSegment): FocusNotification =>
   segment.type === SessionType.FOCUS
-    ? { type: 'session_start', title: 'Focus Time!', body: 'Time to focus.' }
-    : { type: 'break_complete', title: 'Break Time!', body: 'Take a short break.' };
+    ? {
+        type: 'session_start',
+        title: 'Back to focus',
+        body: `Next block: ${minutes(segment.plannedDuration)}.`,
+      }
+    : {
+        type: 'break_complete',
+        title: 'Time for a break',
+        body: `That block is done. Rest for ${minutes(segment.plannedDuration)}.`,
+      };
 
 /**
  * Ends the current segment with `status` and moves on: to the next segment
@@ -316,8 +336,12 @@ function finishSegment(
         type: 'notify',
         notification: {
           type: 'session_complete',
-          title: 'Session Complete!',
-          body: "Great work! You've completed your focus session.",
+          title: 'Session done',
+          body: `${focusSummary(
+            segments
+              .filter((s) => s.type === SessionType.FOCUS)
+              .reduce((sum, s) => sum + (s.actualDuration ?? 0), 0),
+          )} Well done.`,
         },
       },
     ],
@@ -357,8 +381,8 @@ export function transition(state: FocusState, event: FocusEvent, deps: FocusDeps
             type: 'notify',
             notification: {
               type: 'session_start',
-              title: 'Focus Started',
-              body: `${event.totalMinutes} minute focus session begun.`,
+              title: 'Focus started',
+              body: `${minutes(event.totalMinutes * 60)}. Settle in.`,
             },
           },
         ],
@@ -380,8 +404,8 @@ export function transition(state: FocusState, event: FocusEvent, deps: FocusDeps
             type: 'notify',
             notification: {
               type: 'session_start',
-              title: 'Session Resumed',
-              body: `Resuming with ${plan.segments.length} segments (${Math.round(plan.totalPlannedDuration / 60)}m remaining).`,
+              title: 'Session resumed',
+              body: `Picking up where you left off, with ${minutes(plan.totalPlannedDuration)} to go.`,
             },
           },
         ],

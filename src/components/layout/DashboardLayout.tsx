@@ -92,7 +92,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             </Box>
           )}
           {currentTool === 3 && (
-            <Box sx={{ width: '100%', maxWidth: 600 }}>
+            // A list reads from the top, unlike the timers, which sit in the middle
+            <Box sx={{ width: '100%', maxWidth: 600, alignSelf: 'flex-start', pt: 2 }}>
               <ChallengesView />
             </Box>
           )}

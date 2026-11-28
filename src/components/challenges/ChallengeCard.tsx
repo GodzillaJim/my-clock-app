@@ -1,133 +1,100 @@
 import React from 'react';
-import { Paper, Box, Typography, Chip, LinearProgress, IconButton, Tooltip } from '@mui/material';
-import { LocalFireDepartment, MoreVert } from '@mui/icons-material';
+import { Box, ButtonBase, IconButton, LinearProgress, Tooltip, Typography } from '@mui/material';
+import { MoreHoriz } from '@mui/icons-material';
 import { Challenge, ChallengeStatus } from '@/features/timer/types';
-import dayjs from 'dayjs';
+import { challengeProgressLine, challengeStatusLabel } from '@/features/stats/challengeCopy';
+import { localDate } from '@/lib/dates';
+import { motion } from '@/theme/tokens';
 
 interface ChallengeCardProps {
   challenge: Challenge;
   onClick: () => void;
-  onMenuClick?: (event: React.MouseEvent) => void;
+  onMenuClick?: (event: React.MouseEvent<HTMLElement>) => void;
 }
 
+/** One challenge in the list: its name, a thin progress line and a sentence. Opens on click. */
 export const ChallengeCard: React.FC<ChallengeCardProps> = ({
   challenge,
   onClick,
   onMenuClick,
 }) => {
-  const progress =
-    challenge.days.length > 0 ? (challenge.completedDays / challenge.days.length) * 100 : 0;
-  const daysRemaining = dayjs(challenge.endDate).diff(dayjs(), 'day');
-
-  const getStatusColor = (): 'primary' | 'success' | 'error' | 'warning' | 'default' => {
-    switch (challenge.status) {
-      case ChallengeStatus.ACTIVE:
-        return 'primary';
-      case ChallengeStatus.COMPLETED:
-        return 'success';
-      case ChallengeStatus.FAILED:
-        return 'error';
-      case ChallengeStatus.PAUSED:
-        return 'warning';
-      default:
-        return 'default';
-    }
-  };
+  const total = challenge.days.length;
+  const progress = total > 0 ? (challenge.completedDays / total) * 100 : 0;
+  const active = challenge.status === ChallengeStatus.ACTIVE;
 
   return (
-    <Paper
+    <Box
+      component="li"
       sx={{
-        p: 2,
-        cursor: 'pointer',
-        transition: 'all 0.2s ease',
-        '&:hover': {
-          transform: 'translateY(-2px)',
-          boxShadow: (theme) => theme.shadows[4],
-        },
+        position: 'relative',
+        listStyle: 'none',
+        borderTop: (t) => `1px solid ${t.tokens.line.subtle}`,
       }}
-      onClick={onClick}
     >
-      <Box
-        sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}
+      <ButtonBase
+        onClick={onClick}
+        aria-label={`${challenge.name}. ${challengeProgressLine(challenge, localDate())}`}
+        sx={{
+          display: 'block',
+          width: '100%',
+          textAlign: 'left',
+          py: 2,
+          pl: 1.5,
+          pr: 6,
+          borderRadius: 2,
+          transition: `background-color ${motion.fast} ${motion.easeOut}`,
+          '&:hover': { backgroundColor: (t) => t.tokens.overlay.hover },
+        }}
       >
-        <Box sx={{ flex: 1, mr: 1 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>
+        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5 }}>
+          <Typography variant="subtitle1" component="span" sx={{ fontWeight: 600 }}>
             {challenge.name}
           </Typography>
-          {challenge.description && (
-            <Typography
-              variant="body2"
-
-              sx={{
-                color: 'text.secondary',
-                mt: 0.5,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical',
-              }}
-            >
-              {challenge.description}
+          {!active && (
+            <Typography variant="caption" component="span" sx={{ color: 'text.secondary' }}>
+              {challengeStatusLabel(challenge.status)}
             </Typography>
           )}
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Chip
-            label={challenge.status}
-            size="small"
-            color={getStatusColor()}
-            variant="outlined"
-            sx={{ textTransform: 'capitalize' }}
-          />
-          {onMenuClick && (
-            <IconButton
-              size="small"
-              onClick={(e) => {
-                e.stopPropagation();
-                onMenuClick(e);
-              }}
-            >
-              <MoreVert fontSize="small" />
-            </IconButton>
-          )}
-        </Box>
-      </Box>
-
-      <Box sx={{ mb: 2 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Progress
+        {challenge.description && (
+          <Typography
+            variant="body2"
+            component="span"
+            sx={{
+              display: '-webkit-box',
+              color: 'text.secondary',
+              mt: 0.25,
+              overflow: 'hidden',
+              WebkitLineClamp: 1,
+              WebkitBoxOrient: 'vertical',
+            }}
+          >
+            {challenge.description}
           </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            {challenge.completedDays} / {challenge.days.length} days
-          </Typography>
-        </Box>
+        )}
         <LinearProgress
           variant="determinate"
           value={progress}
-          sx={{ height: 8, borderRadius: 4 }}
+          aria-hidden="true"
+          sx={{ height: 4, my: 1.25, maxWidth: 360 }}
         />
-      </Box>
+        <Typography variant="caption" component="span" sx={{ color: 'text.secondary' }}>
+          {challengeProgressLine(challenge, localDate())}
+        </Typography>
+      </ButtonBase>
 
-      <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-        <Tooltip title="Current streak">
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <LocalFireDepartment fontSize="small" color="warning" />
-            <Typography variant="body2">{challenge.currentStreak} day streak</Typography>
-          </Box>
+      {onMenuClick && (
+        <Tooltip title="More">
+          <IconButton
+            size="small"
+            aria-label={`More for ${challenge.name}`}
+            onClick={onMenuClick}
+            sx={{ position: 'absolute', top: 14, right: 4, color: 'text.secondary' }}
+          >
+            <MoreHoriz fontSize="small" />
+          </IconButton>
         </Tooltip>
-        {challenge.status === ChallengeStatus.ACTIVE && daysRemaining >= 0 && (
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {daysRemaining} days remaining
-          </Typography>
-        )}
-        {challenge.status === ChallengeStatus.ACTIVE && daysRemaining < 0 && (
-          <Typography variant="body2" sx={{ color: 'warning.main' }}>
-            Challenge ended - mark remaining days
-          </Typography>
-        )}
-      </Box>
-    </Paper>
+      )}
+    </Box>
   );
 };

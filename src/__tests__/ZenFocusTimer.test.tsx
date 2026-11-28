@@ -141,7 +141,7 @@ describe('ZenFocusTimer', () => {
     });
     expect(mocks.persistenceService.savePlanSnapshot).toHaveBeenCalledWith(plan);
     expect(mocks.notificationService.showNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'session_start', title: 'Focus Started' }),
+      expect.objectContaining({ type: 'session_start', title: 'Focus started' }),
     );
   });
 
@@ -170,7 +170,11 @@ describe('ZenFocusTimer', () => {
       expect.objectContaining({ type: SessionType.FOCUS, sessionNumber: 1 }),
     );
     expect(mocks.notificationService.showNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'break_complete', title: 'Break Time!' }),
+      expect.objectContaining({
+        type: 'break_complete',
+        title: 'Time for a break',
+        body: 'That block is done. Rest for 5 minutes.',
+      }),
     );
 
     const plan = lastSavedPlan();
@@ -263,7 +267,11 @@ describe('ZenFocusTimer', () => {
     expect(mocks.persistenceService.clearPlanSnapshot).toHaveBeenCalled();
     expect(mocks.focusStorage.recalculateLifetimeStats).toHaveBeenCalled();
     expect(mocks.notificationService.showNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'session_complete' }),
+      expect.objectContaining({
+        type: 'session_complete',
+        title: 'Session done',
+        body: '1 minute of focus. Well done.',
+      }),
     );
 
     fireEvent.click(screen.getByRole('button', { name: /start another session/i }));

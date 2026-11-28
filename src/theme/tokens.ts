@@ -196,15 +196,6 @@ export function colorScheme(isDark: boolean): ColorScheme {
   return isDark ? dark : light;
 }
 
-/** Where no theme exists (the crash screen): follow the system setting. */
-export function systemScheme(): ColorScheme {
-  const prefersDark =
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches;
-  return colorScheme(prefersDark);
-}
-
 // ---------------------------------------------------------------------------
 // Type, shape, motion
 // ---------------------------------------------------------------------------

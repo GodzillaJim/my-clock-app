@@ -1,8 +1,8 @@
 import React from 'react';
-import { Box, Button, Typography } from '@mui/material';
-import { ErrorOutlined } from '@mui/icons-material';
+import { Box, Button, CssBaseline, ThemeProvider, Typography } from '@mui/material';
 import { createLogger } from '@/services/logger';
-import { systemScheme, typography } from '@/theme/tokens';
+import { buildAppTheme } from '@/theme/buildAppTheme';
+import { typography } from '@/theme/tokens';
 
 const log = createLogger('ErrorBoundary');
 
@@ -62,49 +62,64 @@ interface CrashScreenProps {
 }
 
 function CrashScreen({ error, onRetry, onReload }: CrashScreenProps) {
-  // May render outside the theme provider, so it reads the tokens directly
-  const scheme = systemScheme();
+  // Rendered outside the app's ThemeProvider (the boundary wraps it), so it brings its own,
+  // following the Windows light or dark setting
+  const prefersDark =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches;
   return (
-    <Box
-      role="alert"
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 2,
-        p: 4,
-        textAlign: 'center',
-        bgcolor: scheme.surface.page,
-        color: scheme.text.primary,
-      }}
-    >
-      <ErrorOutlined sx={{ fontSize: 56, color: scheme.error }} />
-      <Typography variant="h5" component="h1" sx={{ fontWeight: 500 }}>
-        Something went wrong
-      </Typography>
-      <Typography variant="body2" sx={{ maxWidth: 440, color: scheme.text.secondary }}>
-        This view hit an unexpected error. Your focus session is kept: its progress is saved and a
-        running timer keeps going. The details are in the app log.
-      </Typography>
-      <Typography
-        variant="caption"
-        component="code"
-        sx={{ maxWidth: 520, color: scheme.text.muted, fontFamily: typography.monoFamily }}
+    <ThemeProvider theme={buildAppTheme({ theme: 'system' }, prefersDark)}>
+      <CssBaseline />
+      <Box
+        role="alert"
+        sx={{
+          minHeight: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          maxWidth: 520,
+          mx: 'auto',
+          p: 4,
+        }}
       >
-        {error.message}
-      </Typography>
-      <Box sx={{ display: 'flex', gap: 1.5, mt: 1 }}>
-        {onRetry && (
-          <Button variant="contained" onClick={onRetry}>
-            Try again
+        <Typography variant="h5" component="h1" gutterBottom>
+          Something went wrong
+        </Typography>
+        <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+          Your session is safe: its progress was saved, and a running timer keeps going while this
+          screen is up. Reloading the app usually fixes this.
+        </Typography>
+        <Box sx={{ display: 'flex', gap: 1.5, mt: 3 }}>
+          <Button variant="contained" onClick={onReload}>
+            Reload app
           </Button>
-        )}
-        <Button variant={onRetry ? 'outlined' : 'contained'} onClick={onReload}>
-          Reload app
-        </Button>
+          {onRetry && (
+            <Button onClick={onRetry} sx={{ color: 'text.primary' }}>
+              Try again
+            </Button>
+          )}
+        </Box>
+        <Box
+          component="details"
+          sx={{ mt: 4, color: 'text.secondary', '& summary': { cursor: 'pointer' } }}
+        >
+          <Typography component="summary" variant="caption">
+            Technical details (also in the app log)
+          </Typography>
+          <Typography
+            variant="caption"
+            component="code"
+            sx={{
+              display: 'block',
+              mt: 1,
+              fontFamily: typography.monoFamily,
+              wordBreak: 'break-word',
+            }}
+          >
+            {error.message}
+          </Typography>
+        </Box>
       </Box>
-    </Box>
+    </ThemeProvider>
   );
 }

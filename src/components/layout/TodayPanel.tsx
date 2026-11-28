@@ -76,7 +76,12 @@ export const TodayPanel: React.FC<TodayPanelProps> = ({ settings, showSessions =
   const facts: [string, string][] = data
     ? [
         ['Focus blocks finished', String(data.finished)],
-        ['This week, per day', formatSpan(data.stats.last7Days.averageDailyFocusTime)],
+        [
+          'This week, per day',
+          data.stats.last7Days.averageDailyFocusTime > 0
+            ? formatSpan(data.stats.last7Days.averageDailyFocusTime)
+            : 'None yet',
+        ],
       ]
     : [];
 
