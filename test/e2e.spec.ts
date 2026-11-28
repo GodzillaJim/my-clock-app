@@ -42,10 +42,19 @@ if (process.platform === 'linux') {
   afterAll(async () => {
     if (page) {
       fs.mkdirSync(screenshotDir, { recursive: true });
-      await page.screenshot({ path: path.join(screenshotDir, 'e2e.png') }).catch(() => {});
+      await page
+        .screenshot({ path: path.join(screenshotDir, 'e2e.png'), timeout: 5000 })
+        .catch(() => {});
     }
     if (electronApp) {
-      await electronApp.close();
+      // Teardown must not hang the run: give the app a moment to quit, then make sure it has.
+      // The process handle is taken first; Playwright can't hand it out once closed.
+      const child = electronApp.process();
+      await Promise.race([
+        electronApp.close().catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, 15000)),
+      ]);
+      if (child.exitCode === null) child.kill();
     }
     if (userDataDir) {
       fs.rmSync(userDataDir, { recursive: true, force: true });
@@ -373,9 +382,11 @@ if (process.platform === 'linux') {
         );
 
       await send('tray-open-settings');
-      await page.getByText('Focus Sessions Settings').waitFor({ timeout: 10000 });
+      await page.getByRole('dialog', { name: 'Settings' }).waitFor({ timeout: 10000 });
       await page.keyboard.press('Escape');
-      await page.getByText('Focus Sessions Settings').waitFor({ state: 'hidden', timeout: 10000 });
+      await page
+        .getByRole('dialog', { name: 'Settings' })
+        .waitFor({ state: 'hidden', timeout: 10000 });
 
       await send('tray-open-history');
       const back = page.getByRole('button', { name: 'Back' });

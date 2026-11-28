@@ -167,11 +167,13 @@ export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({
         >
           {formatClock(hasSession ? timer.remainingSeconds : plannedMinutes * 60)}
         </Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>
-          {multiSegment ? 'This part ends ' : 'Ends '}
-          {at(hasSession ? timer.segmentEndsAt : Date.now() + plannedMinutes * 60_000)}
-        </Typography>
-        {multiSegment && (
+        {settings.showSessionEndTime && (
+          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>
+            {multiSegment ? 'This part ends ' : 'Ends '}
+            {at(hasSession ? timer.segmentEndsAt : Date.now() + plannedMinutes * 60_000)}
+          </Typography>
+        )}
+        {settings.showSessionEndTime && multiSegment && (
           <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.25 }}>
             Whole session ends {at(timer.planEndsAt)}
           </Typography>

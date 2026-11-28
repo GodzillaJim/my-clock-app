@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/App';
 import { FocusTimerProvider } from '@/features/timer/FocusTimerContext';
@@ -96,9 +96,11 @@ describe('App', () => {
     fireEvent.keyDown(document, { key: 's', ctrlKey: true });
     // Lazy chunks: allow for a loaded machine running the suite in parallel
     expect(
-      await screen.findByText('Focus Sessions Settings', undefined, { timeout: 5000 }),
+      await screen.findByRole('dialog', { name: 'Settings' }, { timeout: 5000 }),
     ).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
+    // While the dialog closes it hides the page from assistive technology; wait until it's gone
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 });
 
     fireEvent.keyDown(document, { key: 'h', ctrlKey: true });
     expect(
@@ -118,7 +120,11 @@ describe('App', () => {
   it('renders the saved layout', async () => {
     mocks.settings = { focusDuration: 30, layout: 'commandCenter' } as never;
     renderApp();
-    expect(await screen.findByText('Session Plan')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Your next session' })).toBeInTheDocument();
+    // The plan previews the chosen length, and today is told in words
+    expect(screen.getByText('30 min: 1 focus block.')).toBeInTheDocument();
+    expect(await screen.findByText('Nothing yet today.')).toBeInTheDocument();
+    expect(screen.getByText('Your sessions today will be listed here.')).toBeInTheDocument();
     mocks.settings = { focusDuration: 30 };
   });
 });

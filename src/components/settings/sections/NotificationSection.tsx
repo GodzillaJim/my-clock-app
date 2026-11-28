@@ -1,172 +1,145 @@
 import React from 'react';
-import {
-  Box,
-  Typography,
-  Slider,
-  FormGroup,
-  FormControlLabel,
-  Switch,
-  Select,
-  MenuItem,
-  Divider,
-  Alert,
-  Button,
-} from '@mui/material';
+import { Alert, Box, Button, MenuItem, Select, Slider, Switch } from '@mui/material';
 import { notificationService } from '@/services/notificationService';
 import { SOUND_OPTIONS } from '@/services/sounds';
 import type { SettingsSectionProps } from './types';
+import { SettingGroup, SettingRow } from '../SettingRow';
 
 interface NotificationSectionProps extends SettingsSectionProps {
   permission: NotificationPermission;
   onRequestPermission: () => void;
 }
 
-/** Sounds, visual and system notifications, and the notification permission. */
+/** Notifications when a session or break ends, and their sounds. */
 export const NotificationSection: React.FC<NotificationSectionProps> = ({
   settings,
   onChange,
   permission,
   onRequestPermission,
 }) => {
+  const soundsOff = !settings.enableAudioNotifications;
+  const toggle =
+    (
+      key:
+        | 'enableSystemNotifications'
+        | 'enableVisualNotifications'
+        | 'enableAudioNotifications'
+        | 'enableTickSound',
+      disabled = false,
+    ) =>
+    ({ labelId, descriptionId }: { labelId: string; descriptionId?: string }) => (
+      <Switch
+        checked={settings[key]}
+        disabled={disabled}
+        onChange={(e) => onChange(key, e.target.checked)}
+        slotProps={{ input: { 'aria-labelledby': labelId, 'aria-describedby': descriptionId } }}
+      />
+    );
+
   return (
     <Box>
-      <Typography variant="h6" gutterBottom>
-        Notification Permissions
-      </Typography>
-
       {permission !== 'granted' && (
         <Alert
-          severity={permission === 'denied' ? 'error' : 'warning'}
-          sx={{ mb: 2 }}
+          severity="info"
+          sx={{ mb: 3 }}
           action={
             permission !== 'denied' && (
               <Button color="inherit" size="small" onClick={onRequestPermission}>
-                Enable
+                Allow
               </Button>
             )
           }
         >
           {permission === 'denied'
-            ? 'Notifications are blocked. Please enable them in your browser settings.'
-            : 'Click "Enable" to allow desktop notifications.'}
+            ? 'Windows notifications are turned off for this app. You can turn them on in Windows Settings, under Notifications.'
+            : 'Allow Windows notifications to hear from the app when it is in the tray.'}
         </Alert>
       )}
 
-      <FormGroup>
-        <FormControlLabel
-          control={
-            <Switch
-              checked={settings.enableSystemNotifications}
-              onChange={(e) => onChange('enableSystemNotifications', e.target.checked)}
-              disabled={permission !== 'granted'}
-            />
-          }
-          label="System notifications"
-        />
-        <FormControlLabel
-          control={
-            <Switch
-              checked={settings.enableVisualNotifications}
-              onChange={(e) => onChange('enableVisualNotifications', e.target.checked)}
-            />
-          }
-          label="In-app visual notifications"
-        />
-        <FormControlLabel
-          control={
-            <Switch
-              checked={settings.enableAudioNotifications}
-              onChange={(e) => onChange('enableAudioNotifications', e.target.checked)}
-            />
-          }
-          label="Audio notifications"
-        />
-      </FormGroup>
-
-      <Box sx={{ mt: 3 }}>
-        <Typography variant="subtitle2" gutterBottom>
-          Notification Volume
-        </Typography>
-        <Slider
-          value={settings.notificationVolume}
-          onChange={(_, value) => onChange('notificationVolume', value as number)}
-          min={0}
-          max={100}
-          step={5}
-          marks={[
-            { value: 0, label: '0%' },
-            { value: 50, label: '50%' },
-            { value: 100, label: '100%' },
-          ]}
-          valueLabelDisplay="auto"
-          valueLabelFormat={(value) => `${value}%`}
-          disabled={!settings.enableAudioNotifications}
-          sx={{ maxWidth: 400 }}
-        />
-      </Box>
-
-      <Divider sx={{ my: 3 }} />
-
-      <Typography variant="h6" gutterBottom>
-        Sound Settings
-      </Typography>
-
-      <FormGroup>
-        <FormControlLabel
-          control={
-            <Switch
-              checked={settings.enableTickSound}
-              onChange={(e) => onChange('enableTickSound', e.target.checked)}
-              disabled={!settings.enableAudioNotifications}
-            />
-          }
-          label="Tick sound during last 10 seconds"
-        />
-      </FormGroup>
-
-      <Box sx={{ mt: 2 }}>
-        <Typography variant="subtitle2" gutterBottom>
-          Session Complete Sound
-        </Typography>
-        <Select
-          value={settings.sessionCompleteSound}
-          onChange={(e) => {
-            onChange('sessionCompleteSound', e.target.value);
-            void notificationService.previewSound(e.target.value);
-          }}
-          size="small"
-          disabled={!settings.enableAudioNotifications}
-          sx={{ minWidth: 200 }}
+      <SettingGroup title="When a session or break ends">
+        <SettingRow
+          label="Windows notification"
+          description="Shown even when the app is in the tray."
+          disabled={permission !== 'granted'}
         >
-          {SOUND_OPTIONS.sessionComplete.map((o) => (
-            <MenuItem key={o.value} value={o.value}>
-              {o.label}
-            </MenuItem>
-          ))}
-        </Select>
-      </Box>
-
-      <Box sx={{ mt: 2 }}>
-        <Typography variant="subtitle2" gutterBottom>
-          Break Complete Sound
-        </Typography>
-        <Select
-          value={settings.breakCompleteSound}
-          onChange={(e) => {
-            onChange('breakCompleteSound', e.target.value);
-            void notificationService.previewSound(e.target.value);
-          }}
-          size="small"
-          disabled={!settings.enableAudioNotifications}
-          sx={{ minWidth: 200 }}
+          {toggle('enableSystemNotifications', permission !== 'granted')}
+        </SettingRow>
+        <SettingRow
+          label="Message in the app"
+          description="A short note in the corner of the window."
         >
-          {SOUND_OPTIONS.breakComplete.map((o) => (
-            <MenuItem key={o.value} value={o.value}>
-              {o.label}
-            </MenuItem>
-          ))}
-        </Select>
-      </Box>
+          {toggle('enableVisualNotifications')}
+        </SettingRow>
+        <SettingRow label="Play a sound">{toggle('enableAudioNotifications')}</SettingRow>
+      </SettingGroup>
+
+      <SettingGroup title="Sounds">
+        <SettingRow label="Volume" disabled={soundsOff}>
+          {({ labelId }) => (
+            <Slider
+              value={settings.notificationVolume}
+              onChange={(_, value) => onChange('notificationVolume', value as number)}
+              min={0}
+              max={100}
+              step={5}
+              valueLabelDisplay="auto"
+              valueLabelFormat={(value) => `${value}%`}
+              disabled={soundsOff}
+              sx={{ width: 200 }}
+              slotProps={{ input: { 'aria-labelledby': labelId } }}
+            />
+          )}
+        </SettingRow>
+        <SettingRow label="Focus block finished" disabled={soundsOff}>
+          {({ labelId }) => (
+            <Select
+              value={settings.sessionCompleteSound}
+              onChange={(e) => {
+                onChange('sessionCompleteSound', e.target.value);
+                void notificationService.previewSound(e.target.value);
+              }}
+              size="small"
+              disabled={soundsOff}
+              sx={{ minWidth: 180 }}
+              inputProps={{ 'aria-labelledby': labelId }}
+            >
+              {SOUND_OPTIONS.sessionComplete.map((o) => (
+                <MenuItem key={o.value} value={o.value}>
+                  {o.label}
+                </MenuItem>
+              ))}
+            </Select>
+          )}
+        </SettingRow>
+        <SettingRow label="Break finished" disabled={soundsOff}>
+          {({ labelId }) => (
+            <Select
+              value={settings.breakCompleteSound}
+              onChange={(e) => {
+                onChange('breakCompleteSound', e.target.value);
+                void notificationService.previewSound(e.target.value);
+              }}
+              size="small"
+              disabled={soundsOff}
+              sx={{ minWidth: 180 }}
+              inputProps={{ 'aria-labelledby': labelId }}
+            >
+              {SOUND_OPTIONS.breakComplete.map((o) => (
+                <MenuItem key={o.value} value={o.value}>
+                  {o.label}
+                </MenuItem>
+              ))}
+            </Select>
+          )}
+        </SettingRow>
+        <SettingRow
+          label="Tick in the last 10 seconds"
+          description="A quiet countdown before each block ends."
+          disabled={soundsOff}
+        >
+          {toggle('enableTickSound', soundsOff)}
+        </SettingRow>
+      </SettingGroup>
     </Box>
   );
 };

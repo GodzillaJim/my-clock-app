@@ -41,7 +41,8 @@ Built with Electron, React and TypeScript, with all data stored locally in SQLit
 
 **Look and feel**
 
-- Three layouts: _Zen_ (centered timer), _Dashboard_ (sidebar + stats), _Command Center_ (all-in-one with timeline)
+- Three layouts: _Zen_ (just the timer), _Dashboard_ (tool rail, timer and today), _Command Center_
+  (timer beside the session plan and today's sessions)
 - One calm style in light and dark: warm neutrals, a terracotta accent for focus and sage for
   breaks. It follows the Windows theme unless you pick one
 - Lives in the system tray, whose _Start Focus Session_ item starts (or resumes) the timer

@@ -19,6 +19,8 @@ import { ControlRow, revealStyles } from './ControlRow';
 interface ZenCountdownTimerProps {
   onRunningStateChange?: (isRunning: boolean) => void;
   timeFormat?: AppSettings['timeFormat'];
+  /** Show the time the countdown ends (the "Show when a session ends" setting). */
+  showEndTime?: boolean;
 }
 
 const PRESETS = [1, 5, 10, 15, 30, 60];
@@ -27,6 +29,7 @@ const PRESETS = [1, 5, 10, 15, 30, 60];
 export const ZenCountdownTimer: React.FC<ZenCountdownTimerProps> = ({
   onRunningStateChange,
   timeFormat = '12h',
+  showEndTime = true,
 }) => {
   const [minutes, setMinutes] = useState(5);
   const countdown = useCountdown();
@@ -104,9 +107,11 @@ export const ZenCountdownTimer: React.FC<ZenCountdownTimerProps> = ({
                 <Add />
               </IconButton>
             </Box>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Ends {endsAt}
-            </Typography>
+            {showEndTime && (
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                Ends {endsAt}
+              </Typography>
+            )}
           </Box>
         ) : (
           <>
@@ -123,9 +128,11 @@ export const ZenCountdownTimer: React.FC<ZenCountdownTimerProps> = ({
             >
               {formatClock(countdown.remainingSeconds)}
             </Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>
-              Ends {endsAt}
-            </Typography>
+            {showEndTime && (
+              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>
+                Ends {endsAt}
+              </Typography>
+            )}
           </>
         )}
       </CircularTimerRing>

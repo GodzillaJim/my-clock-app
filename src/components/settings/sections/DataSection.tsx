@@ -4,6 +4,7 @@ import { Backup, FileDownload, FileUpload, Restore } from '@mui/icons-material';
 import type { BackupInfo } from '../../../../electron/ipc/contract';
 import { useFocusTimerContext } from '@/features/timer/FocusTimerContext';
 import { createLogger } from '@/services/logger';
+import { SettingGroup } from '../SettingRow';
 
 const log = createLogger('DataSection');
 
@@ -79,109 +80,107 @@ export const DataSection: React.FC = () => {
 
   return (
     <Box>
-      <Typography variant="h6" gutterBottom>
-        Export and import
-      </Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-        Move your sessions, history, challenges and settings to another computer, or keep a copy.
-      </Typography>
-      <Stack direction="row" spacing={1.5} sx={{ mb: 4 }}>
+      <SettingGroup title="Export and import">
+        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+          Move your sessions, history, challenges and settings to another computer, or keep a copy.
+        </Typography>
+        <Stack direction="row" spacing={1.5}>
+          <Button
+            variant="outlined"
+            startIcon={<FileDownload />}
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                const result = await data.export();
+                return result.status === 'done'
+                  ? { severity: 'success', text: `Exported to ${result.fileName}.` }
+                  : null;
+              })
+            }
+          >
+            Export data…
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<FileUpload />}
+            disabled={busy || replaceBlocked}
+            onClick={() =>
+              run(async () => ((await data.import()).status === 'done' ? 'reload' : null))
+            }
+          >
+            Import data…
+          </Button>
+        </Stack>
+      </SettingGroup>
+
+      <SettingGroup title="Backups">
+        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+          A backup is also made automatically before every app update, import and restore.
+        </Typography>
         <Button
           variant="outlined"
-          startIcon={<FileDownload />}
+          startIcon={<Backup />}
           disabled={busy}
           onClick={() =>
             run(async () => {
-              const result = await data.export();
-              return result.status === 'done'
-                ? { severity: 'success', text: `Exported to ${result.fileName}.` }
-                : null;
+              await data.backupNow();
+              return { severity: 'success', text: 'Backup created.' };
             })
           }
         >
-          Export data…
+          Back up now
         </Button>
-        <Button
-          variant="outlined"
-          startIcon={<FileUpload />}
-          disabled={busy || replaceBlocked}
-          onClick={() =>
-            run(async () => ((await data.import()).status === 'done' ? 'reload' : null))
-          }
-        >
-          Import data…
-        </Button>
-      </Stack>
 
-      <Typography variant="h6" gutterBottom>
-        Backups
-      </Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-        A backup is also made automatically before every app update, import and restore.
-      </Typography>
-      <Button
-        variant="outlined"
-        startIcon={<Backup />}
-        disabled={busy}
-        onClick={() =>
-          run(async () => {
-            await data.backupNow();
-            return { severity: 'success', text: 'Backup created.' };
-          })
-        }
-      >
-        Back up now
-      </Button>
+        {status && (
+          <Alert severity={status.severity} sx={{ mt: 2 }}>
+            {status.text}
+          </Alert>
+        )}
+        {replaceBlocked && (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            Stop the running session to import data or restore a backup.
+          </Alert>
+        )}
 
-      {status && (
-        <Alert severity={status.severity} sx={{ mt: 2 }}>
-          {status.text}
-        </Alert>
-      )}
-      {replaceBlocked && (
-        <Alert severity="info" sx={{ mt: 2 }}>
-          Stop the running session to import data or restore a backup.
-        </Alert>
-      )}
+        {backups.length === 0 ? (
+          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2 }}>
+            No backups yet.
+          </Typography>
+        ) : (
+          <List dense sx={{ mt: 1 }} aria-label="Backups">
+            {backups.map((backup) => (
+              <ListItem
+                key={backup.name}
+                disableGutters
+                secondaryAction={
+                  <Button
+                    size="small"
+                    startIcon={<Restore />}
+                    disabled={busy || replaceBlocked}
+                    aria-label={`Restore backup from ${new Date(backup.createdAt).toLocaleString()}`}
+                    onClick={() =>
+                      run(async () =>
+                        (await data.restoreBackup(backup.name)).status === 'done' ? 'reload' : null,
+                      )
+                    }
+                  >
+                    Restore
+                  </Button>
+                }
+              >
+                <ListItemText
+                  primary={new Date(backup.createdAt).toLocaleString()}
+                  secondary={`${backupKind(backup.name)} · ${sizeText(backup.sizeBytes)}`}
+                />
+              </ListItem>
+            ))}
+          </List>
+        )}
+      </SettingGroup>
 
-      {backups.length === 0 ? (
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2 }}>
-          No backups yet.
-        </Typography>
-      ) : (
-        <List dense sx={{ mt: 1 }} aria-label="Backups">
-          {backups.map((backup) => (
-            <ListItem
-              key={backup.name}
-              disableGutters
-              secondaryAction={
-                <Button
-                  size="small"
-                  startIcon={<Restore />}
-                  disabled={busy || replaceBlocked}
-                  aria-label={`Restore backup from ${new Date(backup.createdAt).toLocaleString()}`}
-                  onClick={() =>
-                    run(async () =>
-                      (await data.restoreBackup(backup.name)).status === 'done' ? 'reload' : null,
-                    )
-                  }
-                >
-                  Restore
-                </Button>
-              }
-            >
-              <ListItemText
-                primary={new Date(backup.createdAt).toLocaleString()}
-                secondary={`${backupKind(backup.name)} · ${sizeText(backup.sizeBytes)}`}
-              />
-            </ListItem>
-          ))}
-        </List>
-      )}
-
-      <Alert severity="info" sx={{ mt: 3 }}>
+      <Typography variant="caption" component="p" sx={{ color: 'text.secondary', mt: 4 }}>
         All data is stored on this computer. Nothing is sent to a server.
-      </Alert>
+      </Typography>
     </Box>
   );
 };
