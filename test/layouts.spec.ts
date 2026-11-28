@@ -23,10 +23,10 @@ async function switchLayout(option: RegExp) {
   await page.getByRole('tab', { name: /appearance/i }).click();
   await page
     .getByRole('combobox')
-    .filter({ hasText: /Zen Minimal|Dashboard -|Command Center -/ })
+    .filter({ hasText: /^(Zen|Dashboard|Command Center):/ })
     .click();
   await page.getByRole('option', { name: option }).click();
-  await page.getByRole('button', { name: 'Save Settings' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden', timeout: 10000 });
 }
 
@@ -85,24 +85,26 @@ describe('layouts', () => {
 
   test('Command Center runs a session and shows its plan', async () => {
     await switchLayout(/^Command Center/);
-    await page.getByText('Session Plan').waitFor({ timeout: 10000 });
+    await page.getByRole('heading', { name: 'Your next session' }).waitFor({ timeout: 10000 });
+    await page.getByRole('heading', { name: 'Today' }).waitFor({ timeout: 10000 });
 
     await start();
-    await page.getByText('25m focus', { exact: true }).waitFor({ timeout: 10000 });
+    await page.getByRole('heading', { name: 'This session' }).waitFor({ timeout: 10000 });
     await page.getByRole('button', { name: 'Pause' }).click();
     await page.getByRole('button', { name: 'Resume' }).click();
     await page.getByRole('button', { name: 'Pause' }).waitFor({ timeout: 10000 });
 
-    await page.getByRole('button', { name: 'Stop' }).click();
-    await page.getByText('Start a session to see your plan').waitFor({ timeout: 10000 });
+    await timerStatus(page, 'Focus').hover();
+    await page.getByRole('button', { name: 'Stop session' }).click();
+    await page.getByRole('heading', { name: 'Your next session' }).waitFor({ timeout: 10000 });
     expect(await planStatuses()).toEqual(['abandoned', 'abandoned']);
   }, 60000);
 
   test('switching layout mid-session keeps the session running', async () => {
     await start();
-    await page.getByText('25m focus', { exact: true }).waitFor({ timeout: 10000 });
+    await page.getByRole('heading', { name: 'This session' }).waitFor({ timeout: 10000 });
 
-    await switchLayout(/^Zen Minimal/);
+    await switchLayout(/^Zen:/);
     // The Zen view picks up the same running session
     await timerStatus(page, 'Focus').waitFor({ timeout: 10000 });
     expect(await planStatuses()).toEqual(['abandoned', 'abandoned', 'active']);

@@ -10,13 +10,6 @@ import {
   Tabs,
   Tab,
 } from '@mui/material';
-import {
-  Settings as SettingsIcon,
-  Timer,
-  Notifications,
-  Palette,
-  Storage,
-} from '@mui/icons-material';
 import { AppSettings, DEFAULT_SETTINGS } from '@/features/timer/types';
 import { services } from '@/services/domain';
 import { notificationService } from '@/services/notificationService';
@@ -50,7 +43,7 @@ const TabPanel: React.FC<TabPanelProps> = ({ children, value, index, ...other })
     aria-labelledby={`settings-tab-${index}`}
     {...other}
   >
-    {value === index && <Box sx={{ p: 3 }}>{children}</Box>}
+    {value === index && <Box sx={{ px: 0.5, py: 3 }}>{children}</Box>}
   </div>
 );
 
@@ -96,10 +89,7 @@ export const FocusSettings: React.FC<FocusSettingsProps> = ({
       onSettingsChange(localSettings);
       setIsDirty(false);
 
-      // Show success state briefly before closing
-      setTimeout(() => {
-        onClose();
-      }, 800);
+      onClose();
     } catch (error) {
       log.error('Failed to save settings:', error);
       setSaveError(error instanceof Error ? error.message : 'Unknown error occurred');
@@ -132,22 +122,24 @@ export const FocusSettings: React.FC<FocusSettingsProps> = ({
       fullWidth
       slotProps={{ paper: { sx: { height: '80vh' } } }}
     >
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <SettingsIcon />
-        Focus Sessions Settings
-      </DialogTitle>
+      <DialogTitle sx={{ pb: 1 }}>Settings</DialogTitle>
 
       <DialogContent>
         <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Tabs
             value={activeTab}
             onChange={(_, newValue) => setActiveTab(newValue)}
-            aria-label="settings tabs"
+            aria-label="Settings sections"
           >
-            <Tab icon={<Timer />} label="Timer" />
-            <Tab icon={<Notifications />} label="Notifications" />
-            <Tab icon={<Palette />} label="Appearance" />
-            <Tab icon={<Storage />} label="Data" />
+            {['Timer', 'Notifications', 'Appearance', 'Data'].map((label, i) => (
+              <Tab
+                key={label}
+                label={label}
+                id={`settings-tab-${i}`}
+                aria-controls={`settings-tabpanel-${i}`}
+                sx={{ minWidth: 0, px: 2 }}
+              />
+            ))}
           </Tabs>
         </Box>
 
@@ -170,24 +162,24 @@ export const FocusSettings: React.FC<FocusSettingsProps> = ({
         </TabPanel>
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={handleReset} color="warning">
-          Reset to Defaults
+      <DialogActions sx={{ px: 3, py: 2, borderTop: (t) => `1px solid ${t.tokens.line.subtle}` }}>
+        <Button onClick={handleReset} sx={{ color: 'text.secondary' }}>
+          Reset to defaults
         </Button>
-        <Button onClick={reportProblem} variant="outlined">
+        <Button onClick={reportProblem} sx={{ color: 'text.secondary' }}>
           Report a problem
         </Button>
         <Box sx={{ flex: 1 }} />
         {saveError && (
           <Alert severity="error" sx={{ mr: 2 }}>
-            Failed to save: {saveError}
+            Couldn't save: {saveError}
           </Alert>
         )}
-        <Button onClick={handleCancel} disabled={isSaving}>
+        <Button onClick={handleCancel} disabled={isSaving} sx={{ color: 'text.primary' }}>
           Cancel
         </Button>
         <Button onClick={handleSave} variant="contained" disabled={!isDirty || isSaving}>
-          {isSaving ? 'Saving...' : !isDirty && !isSaving ? 'Saved ✓' : 'Save Settings'}
+          {isSaving ? 'Saving…' : 'Save changes'}
         </Button>
       </DialogActions>
     </Dialog>

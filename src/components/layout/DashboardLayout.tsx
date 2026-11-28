@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Box } from '@mui/material';
 import { Sidebar } from './Sidebar';
-import { StatsPanel } from './StatsPanel';
+import { TodayPanel } from './TodayPanel';
 import { ZenFocusTimer } from '../timer/ZenFocusTimer';
 import { ZenCountdownTimer } from '../timer/ZenCountdownTimer';
 import { ZenStopwatch } from '../timer/ZenStopwatch';
@@ -80,7 +80,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           )}
           {currentTool === 1 && (
             <Box sx={{ width: '100%', maxWidth: 500 }}>
-              <ZenCountdownTimer timeFormat={settings.timeFormat} />
+              <ZenCountdownTimer
+                timeFormat={settings.timeFormat}
+                showEndTime={settings.showSessionEndTime}
+              />
             </Box>
           )}
           {currentTool === 2 && (
@@ -96,8 +99,19 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         </Box>
       </Box>
 
-      {/* Right Stats Panel */}
-      <StatsPanel />
+      <Box
+        component="aside"
+        sx={{
+          width: 280,
+          flexShrink: 0,
+          minHeight: '100vh',
+          px: 3,
+          py: 4,
+          borderLeft: (t) => `1px solid ${t.tokens.line.default}`,
+        }}
+      >
+        <TodayPanel settings={settings} />
+      </Box>
     </Box>
   );
 };
