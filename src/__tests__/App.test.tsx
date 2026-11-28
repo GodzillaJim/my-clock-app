@@ -166,6 +166,29 @@ describe('App', () => {
     mocks.settings = { focusDuration: 30 };
   });
 
+  it('lists the keyboard shortcuts on ?, and Esc closes only that list', async () => {
+    renderApp();
+    await screen.findByRole('button', { name: 'Start focus' });
+
+    fireEvent.keyDown(document, { key: 's', ctrlKey: true });
+    await screen.findByRole('dialog', { name: 'Settings' }, { timeout: 5000 });
+    fireEvent.keyDown(document, { key: '?', shiftKey: true });
+    const list = await screen.findByRole(
+      'dialog',
+      { name: 'Keyboard shortcuts' },
+      { timeout: 5000 },
+    );
+    expect(list).toHaveTextContent('Bring Focus Sessions to the front');
+    expect(list).toHaveTextContent('Start, pause or resume focus');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(
+      () => expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).toBeNull(),
+      { timeout: 5000 },
+    );
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+  }, 15_000);
+
   it('renders the saved layout', async () => {
     mocks.settings = { focusDuration: 30, layout: 'commandCenter' } as never;
     renderApp();

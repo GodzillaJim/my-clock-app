@@ -27,6 +27,7 @@ interface FocusSettingsProps {
   onClose: () => void;
   settings: AppSettings;
   onSettingsChange: (settings: AppSettings) => void;
+  onShowShortcuts: () => void;
 }
 
 interface TabPanelProps {
@@ -52,6 +53,7 @@ export const FocusSettings: React.FC<FocusSettingsProps> = ({
   onClose,
   settings,
   onSettingsChange,
+  onShowShortcuts,
 }) => {
   const [localSettings, setLocalSettings] = useState<AppSettings>(settings);
   const [activeTab, setActiveTab] = useState(0);
@@ -168,6 +170,9 @@ export const FocusSettings: React.FC<FocusSettingsProps> = ({
         </Button>
         <Button onClick={reportProblem} sx={{ color: 'text.secondary' }}>
           Report a problem
+        </Button>
+        <Button onClick={onShowShortcuts} aria-keyshortcuts="?" sx={{ color: 'text.secondary' }}>
+          Keyboard shortcuts
         </Button>
         <Box sx={{ flex: 1 }} />
         {saveError && (

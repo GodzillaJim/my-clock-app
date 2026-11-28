@@ -17,6 +17,7 @@ import { ZenStopwatch } from './components/timer/ZenStopwatch';
 import { ToolSwitcher, toolPanelId, toolTabId } from './components/timer/ToolSwitcher';
 import { REVEAL, revealStyles } from './components/timer/ControlRow';
 import { ZEN_TOOL_COUNT, toolForShortcut } from './features/timer/tools';
+import { isShortcutsKey } from './features/shortcuts';
 import { AppSettings, DEFAULT_SETTINGS, SessionPlan } from './features/timer/types';
 import { services } from '@/services/domain';
 import { notificationService } from './services/notificationService';
@@ -42,6 +43,9 @@ const CommandCenterLayout = lazy(() =>
 const HistoryView = lazy(() =>
   import('./components/history/HistoryView').then((m) => ({ default: m.HistoryView })),
 );
+const ShortcutsDialog = lazy(() =>
+  import('./components/ShortcutsDialog').then((m) => ({ default: m.ShortcutsDialog })),
+);
 const FocusSettings = lazy(() =>
   import('./components/settings/FocusSettings').then((m) => ({ default: m.FocusSettings })),
 );
@@ -53,6 +57,9 @@ const App: React.FC = () => {
   const [settingsMounted, setSettingsMounted] = useState(false);
   if (settingsOpen && !settingsMounted) setSettingsMounted(true);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [shortcutsMounted, setShortcutsMounted] = useState(false);
+  if (shortcutsOpen && !shortcutsMounted) setShortcutsMounted(true);
   const [currentTool, setCurrentTool] = useState(0);
   // Zen's corner controls recede while the tool in view runs
   const [countdownRunning, setCountdownRunning] = useState(false);
@@ -61,8 +68,8 @@ const App: React.FC = () => {
   const timer = useFocusTimerContext();
 
   // Latest values for the listeners registered once on mount
-  const latest = useRef({ settings, currentTool, historyOpen });
-  latest.current = { settings, currentTool, historyOpen };
+  const latest = useRef({ settings, currentTool, historyOpen, shortcutsOpen });
+  latest.current = { settings, currentTool, historyOpen, shortcutsOpen };
 
   // The next session's length follows the setting until the user picks a preset
   const { phase, setPlannedMinutes } = timer;
@@ -164,6 +171,12 @@ const App: React.FC = () => {
       return;
     }
 
+    if (isShortcutsKey(event)) {
+      event.preventDefault();
+      setShortcutsOpen(true);
+      return;
+    }
+
     const tool = toolForShortcut(event);
     if (tool !== null) {
       event.preventDefault();
@@ -176,6 +189,11 @@ const App: React.FC = () => {
 
     switch (event.key.toLowerCase()) {
       case 'escape':
+        // Esc closes the top layer only: the shortcuts list can sit over Settings or History
+        if (latest.current.shortcutsOpen) {
+          setShortcutsOpen(false);
+          break;
+        }
         setSettingsOpen(false);
         setHistoryOpen(false);
         break;
@@ -232,6 +250,7 @@ const App: React.FC = () => {
               onOpenSettings={() => setSettingsOpen(true)}
               onOpenHistory={() => setHistoryOpen(true)}
               onReportProblem={reportProblem}
+              onShowShortcuts={() => setShortcutsOpen(true)}
               currentTool={currentTool}
               onToolChange={setCurrentTool}
             />
@@ -333,7 +352,12 @@ const App: React.FC = () => {
               onClose={() => setSettingsOpen(false)}
               settings={settings}
               onSettingsChange={handleSettingsChange}
+              onShowShortcuts={() => setShortcutsOpen(true)}
             />
+          )}
+
+          {shortcutsMounted && (
+            <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
           )}
         </Suspense>
       </Box>

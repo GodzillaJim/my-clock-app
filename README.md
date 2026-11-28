@@ -49,7 +49,7 @@ Built with Electron, React and TypeScript, with all data stored locally in SQLit
 - Global shortcuts, from any app: **Ctrl+Shift+Alt+T** brings the window to the front,
   **Ctrl+Shift+Alt+S** starts (or resumes) a focus session
 - In-app shortcuts: **Space** starts, pauses and resumes the focus timer, **Ctrl+1–4** switch tool,
-  **Ctrl+S** settings, **Ctrl+H** history, **Esc** closes dialogs
+  **Ctrl+S** settings, **Ctrl+H** history, **Esc** closes dialogs, and **?** lists them all
 - Switching tools or layouts never interrupts a running session
 
 **Known gaps** (tracked on the roadmap): no auto-update or signed installer yet (milestone M5).
