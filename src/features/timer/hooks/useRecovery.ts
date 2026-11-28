@@ -1,14 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { persistenceService } from '@/services/persistenceService';
 import { services } from '@/services/domain';
-import {
-  SessionPlan,
-  SessionPlanSegment,
-  SessionType,
-  getTodayDateString,
-  formatDurationFromSeconds,
-} from '../types';
+import { SessionPlan, SessionPlanSegment, SessionType, formatDurationFromSeconds } from '../types';
 import { createLogger } from '@/services/logger';
+import { localDate } from '@/lib/dates';
 
 const log = createLogger('useRecovery');
 
@@ -170,7 +165,7 @@ export const useRecovery = () => {
     // recent one from today that hasn't been dismissed. Only interrupted`n    // plans qualify: those were cut short by a crash or shutdown, while an
     // bandoned plan was stopped on purpose (History can still resume it).
     try {
-      const todaysPlans = await services.plans.forDate(getTodayDateString());
+      const todaysPlans = await services.plans.forDate(localDate());
       const candidates = todaysPlans
         .filter((p) => p.status === 'interrupted' && p.id !== dismissedId && planHasRemaining(p))
         .sort((a, b) => (b.lastUpdated || b.createdAt) - (a.lastUpdated || a.createdAt));

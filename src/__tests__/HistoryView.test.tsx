@@ -8,11 +8,11 @@ import { datesUpTo, emptyDay, emptyLifetimeStats } from '@/features/stats/stats'
 import {
   DEFAULT_SETTINGS,
   SessionType,
-  getTodayDateString,
   type DailyHistory,
   type LifetimeStats,
   type SessionPlan,
 } from '@/features/timer/types';
+import { localDate } from '@/lib/dates';
 
 const mocks = vi.hoisted(() => ({
   recalculate: vi.fn(),
@@ -30,7 +30,7 @@ vi.mock('@/services/domain', () => ({
 }));
 
 const H = 3600;
-const today = getTodayDateString();
+const today = localDate();
 const [yesterday] = datesUpTo(today, 2);
 
 const day = (date: string, focus: number): DailyHistory => ({

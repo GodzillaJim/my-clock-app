@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
 import { up as migration001 } from './migrations/001_initial_schema';
+import { up as migration002 } from './migrations/002_local_day_keys';
 
 export interface Migration {
   version: number;
@@ -24,6 +25,7 @@ export interface Migration {
  */
 export const MIGRATIONS: Migration[] = [
   { version: 1, description: 'Initial schema', up: migration001 },
+  { version: 2, description: 'File days by local date instead of UTC', up: migration002 },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

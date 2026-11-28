@@ -7,6 +7,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { app } from 'electron';
 import { createLogger } from '../logger';
+import { refileByLocalDate } from './migrations/002_local_day_keys';
 
 const log = createLogger('migrations');
 
@@ -75,6 +76,7 @@ export function migrateLegacyData(db: Database.Database): void {
           INTERRUPTED: 'interrupted',
           SKIPPED: 'skipped',
         };
+        // The UTC day, as the JSON history files keyed it; refiled by local day below
         const startDate = new Date(s.startTime).toISOString().split('T')[0];
         insertSession.run(
           s.id,
@@ -239,6 +241,9 @@ export function migrateLegacyData(db: Database.Database): void {
         Date.now(),
       );
     }
+
+    // The JSON files keyed days by UTC date; file them by local date like the rest
+    refileByLocalDate(db);
 
     // Mark migration complete
     db.prepare('INSERT OR REPLACE INTO kv_store (key, value, updated_at) VALUES (?, ?, ?)').run(

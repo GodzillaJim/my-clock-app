@@ -9,6 +9,7 @@ import * as dailyHistoryRepo from '../electron/main/database/repositories/dailyH
 import * as challengeRepo from '../electron/main/database/repositories/challengeRepo';
 import * as kvRepo from '../electron/main/database/repositories/kvRepo';
 import * as snapshotRepo from '../electron/main/database/repositories/snapshotRepo';
+import { useTimezone } from '../src/__tests__/timezone';
 import {
   ChallengeDayStatus,
   ChallengeStatus,
@@ -195,6 +196,30 @@ describe('sessionRepo', () => {
     sessionRepo.insert(db, session('boundary', NOW - RETENTION_DAYS * DAY));
     sessionRepo.insert(db, session('new', NOW));
     expect(sessionRepo.getHistory(db).map((s) => s.id)).toEqual(['new', 'boundary']);
+  });
+});
+
+describe('sessions near local midnight', () => {
+  describe('in California', () => {
+    useTimezone('America/Los_Angeles');
+
+    it('files an evening session under its local day, not the next UTC day', () => {
+      sessionRepo.insert(db, session('evening', Date.parse('2026-03-10T00:30:00Z'))); // 17:30 PDT, Mar 9
+      sessionRepo.insert(db, session('late', Date.parse('2026-03-10T06:59:00Z'))); // 23:59, Mar 9
+      sessionRepo.insert(db, session('morning', Date.parse('2026-03-10T07:00:00Z'))); // 00:00, Mar 10
+      expect(sessionRepo.getByDate(db, '2026-03-09').map((s) => s.id)).toEqual(['evening', 'late']);
+      expect(sessionRepo.getByDate(db, '2026-03-10').map((s) => s.id)).toEqual(['morning']);
+    });
+  });
+
+  describe('in Nairobi', () => {
+    useTimezone('Africa/Nairobi');
+
+    it('files an after-midnight session under its local day, not the previous UTC day', () => {
+      sessionRepo.insert(db, session('night', Date.parse('2026-03-09T22:00:00Z'))); // 01:00, Mar 10
+      expect(sessionRepo.getByDate(db, '2026-03-10').map((s) => s.id)).toEqual(['night']);
+      expect(sessionRepo.getByDate(db, '2026-03-09')).toEqual([]);
+    });
   });
 });
 

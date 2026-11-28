@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { migrate } from '../electron/main/database/migrationRunner';
+import { LATEST_VERSION, migrate } from '../electron/main/database/migrationRunner';
 import {
   DATA_TABLES,
   exportData,
@@ -120,7 +120,7 @@ describe('export and import', () => {
     const file = exportData(source, '1.2.3', T);
     expect(file).toMatchObject({
       format: 'focus-sessions-export',
-      schemaVersion: 1,
+      schemaVersion: LATEST_VERSION,
       appVersion: '1.2.3',
     });
     expect(Object.keys(file.tables).sort()).toEqual([...DATA_TABLES].sort());

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { type ElectronApplication, type Page, _electron as electron } from 'playwright';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { ElectronAPI } from '../electron/ipc/contract';
+import { localDate } from '../src/lib/dates';
 
 /** The timer's status word (Focus, Break, Paused, Ready), matched case-insensitively. */
 const timerStatus = (page: Page, text: string) =>
@@ -104,15 +105,14 @@ describe('crash recovery', () => {
 
     // 5. Storage agrees: the old plan is retired with its elapsed time kept,
     //    and a new plan carries the remaining work
-    const plans = await page.evaluate(async () => {
-      const today = new Date().toISOString().split('T')[0];
+    const plans = await page.evaluate(async (today) => {
       const all = await (window as unknown as BridgeWindow).electronAPI.db.plans.getByDate(today);
       return all.map((p) => ({
         status: p.status,
         planned: p.totalPlannedDuration,
         firstSegment: { status: p.segments[0].status, actual: p.segments[0].actualDuration },
       }));
-    });
+    }, localDate());
     const old = plans.find((p) => p.planned === 25 * 60)!;
     const resumed = plans.find((p) => p.status === 'active')!;
     expect(old.status).toBe('interrupted');

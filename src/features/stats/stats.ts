@@ -14,8 +14,7 @@ import {
   type SessionPlan,
   type SessionRecord,
 } from '@/features/timer/types';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { addDays, daysBetween, localDate } from '@/lib/dates';
 
 const isFocus = (s: SessionRecord) => s.type === SessionType.FOCUS;
 const isCompletedFocus = (s: SessionRecord) =>
@@ -23,13 +22,9 @@ const isCompletedFocus = (s: SessionRecord) =>
 const startMs = (s: SessionRecord) => new Date(s.startTime).getTime();
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
-/** `YYYY-MM-DD` in UTC, the date format the stores use for days. */
-export const utcDate = (ms: number) => new Date(ms).toISOString().split('T')[0];
-
-/** The `count` store dates ending with `today` (a `YYYY-MM-DD` store date), oldest first. */
+/** The `count` calendar days ending with `today` (a `YYYY-MM-DD` date), oldest first. */
 export function datesUpTo(today: string, count: number): string[] {
-  const end = Date.parse(today);
-  return Array.from({ length: count }, (_, i) => utcDate(end - (count - 1 - i) * DAY_MS));
+  return Array.from({ length: count }, (_, i) => addDays(today, i - (count - 1)));
 }
 
 /** Longest run of completed focus sessions; breaks don't interrupt a run. */
@@ -115,7 +110,7 @@ const focusCount = (days: DailyHistory[]) =>
 
 /** Totals for the days within the last `days` days of `now`. */
 export function summarizePeriod(history: DailyHistory[], days: number, now: number): PeriodSummary {
-  const cutoff = utcDate(now - days * DAY_MS);
+  const cutoff = addDays(localDate(now), -days);
   const active = activeDays(history.filter((d) => d.date >= cutoff));
   const totalFocusTime = sum(active.map((d) => d.totalFocusTime));
   const focusSessions = focusCount(active);
@@ -146,14 +141,13 @@ export function dayStreaks(dates: string[], today: string): { current: number; l
   let longest = 0;
   let run = 0;
   sorted.forEach((date, i) => {
-    const gap = i === 0 ? 0 : Math.round((Date.parse(date) - Date.parse(sorted[i - 1])) / DAY_MS);
-    run = gap === 1 ? run + 1 : 1;
+    run = i > 0 && daysBetween(sorted[i - 1], date) === 1 ? run + 1 : 1;
     longest = Math.max(longest, run);
   });
 
   const present = new Set(sorted);
   let current = 0;
-  for (let day = Date.parse(today); present.has(utcDate(day)); day -= DAY_MS) current++;
+  for (let day = today; present.has(day); day = addDays(day, -1)) current++;
   return { current, longest };
 }
 
@@ -194,7 +188,7 @@ export function summarizeLifetime(history: DailyHistory[], now: number): Lifetim
   const focusSessions = focusCount(active);
   const streaks = dayStreaks(
     active.filter((d) => d.completedSessions > 0).map((d) => d.date),
-    utcDate(now),
+    localDate(now),
   );
 
   return {

@@ -1,4 +1,7 @@
 // Core Domain Types for Focus Sessions App
+// Relative, not `@/`: the main process imports this module too.
+import { addDays } from '../../../lib/dates';
+
 export enum SessionType {
   FOCUS = 'focus',
   SHORT_BREAK = 'shortBreak',
@@ -158,10 +161,6 @@ export const formatTime = (date: Date, format: '12h' | '24h'): string => {
   });
 };
 
-export const getTodayDateString = (): string => {
-  return new Date().toISOString().split('T')[0];
-};
-
 // ============================================
 // Challenge Types
 // ============================================
@@ -206,20 +205,12 @@ export interface Challenge {
 
 export type ChallengeDurationPreset = 7 | 30 | 90 | 'custom';
 
-// Utility function to create default challenge days
+/** One pending day for every calendar date from `startDate` to `endDate`, inclusive. */
 export const createChallengeDays = (startDate: string, endDate: string): ChallengeDay[] => {
   const days: ChallengeDay[] = [];
-  const current = new Date(startDate);
-  const end = new Date(endDate);
-
-  while (current <= end) {
-    days.push({
-      date: current.toISOString().split('T')[0],
-      status: ChallengeDayStatus.PENDING,
-    });
-    current.setDate(current.getDate() + 1);
+  for (let date = startDate; date <= endDate; date = addDays(date, 1)) {
+    days.push({ date, status: ChallengeDayStatus.PENDING });
   }
-
   return days;
 };
 
