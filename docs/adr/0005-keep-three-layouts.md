@@ -22,6 +22,6 @@ the shared engine keeps their maintenance cost to presentation code.
 ## Consequences
 
 - M4's design work (#58, #59) and accessibility pass (#63) cover all three layouts.
-- In Zen, the countdown and stopwatch are reachable only by keyboard shortcut; this needs a visible
-  tool switcher (#99).
+- In Zen, the countdown and stopwatch were reachable only by keyboard shortcut; a tool switcher at
+  the bottom of the screen now shows all three timers (#99).
 - The e2e suite exercises only the Zen layout; Dashboard and Command Center need coverage (#100).

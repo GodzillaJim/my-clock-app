@@ -32,12 +32,7 @@ export const CommandCenterLayout: React.FC<CommandCenterLayoutProps> = ({
       component="main"
       sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 4 }}
     >
-      <ZenFocusTimer
-        settings={settings}
-        onOpenSettings={onOpenSettings}
-        onOpenHistory={onOpenHistory}
-        hideTopControls
-      />
+      <ZenFocusTimer settings={settings} />
     </Box>
 
     <Box

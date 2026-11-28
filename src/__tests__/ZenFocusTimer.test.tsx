@@ -53,7 +53,7 @@ const renderTimer = (settings: AppSettings = baseSettings, resumePlan?: SessionP
   render(
     <ThemeProvider theme={buildAppTheme(settings, true)}>
       <FocusTimerProvider initialMinutes={settings.focusDuration}>
-        <ZenFocusTimer onOpenSettings={() => {}} onOpenHistory={() => {}} settings={settings} />
+        <ZenFocusTimer settings={settings} />
         {resumePlan && <ResumeOnMount plan={resumePlan} />}
       </FocusTimerProvider>
     </ThemeProvider>,

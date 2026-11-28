@@ -1,10 +1,22 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
-import { Box, CssBaseline, GlobalStyles, ThemeProvider, useMediaQuery } from '@mui/material';
+import {
+  Box,
+  CssBaseline,
+  GlobalStyles,
+  IconButton,
+  ThemeProvider,
+  Tooltip,
+  useMediaQuery,
+} from '@mui/material';
+import { History, Settings } from '@mui/icons-material';
 import { buildAppTheme } from './theme/buildAppTheme';
 import { cssVariables } from './theme/tokens';
 import { ZenFocusTimer } from './components/timer/ZenFocusTimer';
 import { ZenCountdownTimer } from './components/timer/ZenCountdownTimer';
 import { ZenStopwatch } from './components/timer/ZenStopwatch';
+import { ToolSwitcher, toolPanelId, toolTabId } from './components/timer/ToolSwitcher';
+import { REVEAL, revealStyles } from './components/timer/ControlRow';
+import { ZEN_TOOL_COUNT, toolForShortcut } from './features/timer/tools';
 import { AppSettings, DEFAULT_SETTINGS, SessionPlan } from './features/timer/types';
 import { services } from '@/services/domain';
 import { notificationService } from './services/notificationService';
@@ -42,6 +54,9 @@ const App: React.FC = () => {
   if (settingsOpen && !settingsMounted) setSettingsMounted(true);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [currentTool, setCurrentTool] = useState(0);
+  // Zen's corner controls recede while the tool in view runs
+  const [countdownRunning, setCountdownRunning] = useState(false);
+  const [stopwatchRunning, setStopwatchRunning] = useState(false);
   const { recoveryInfo, dismiss: dismissRecovery, resume: resumeRecovery } = useRecovery();
   const timer = useFocusTimerContext();
 
@@ -118,6 +133,8 @@ const App: React.FC = () => {
   };
 
   const handleSettingsChange = (newSettings: AppSettings) => {
+    // Challenges is a Dashboard tool; the other layouts fall back to Focus
+    if (newSettings.layout !== 'dashboard' && currentTool >= ZEN_TOOL_COUNT) setCurrentTool(0);
     setSettings(newSettings);
     notificationService.setSettings(newSettings);
   };
@@ -147,6 +164,16 @@ const App: React.FC = () => {
       return;
     }
 
+    const tool = toolForShortcut(event);
+    if (tool !== null) {
+      event.preventDefault();
+      // Challenges (Ctrl+4) is only in the Dashboard; elsewhere the key does nothing
+      if (tool < ZEN_TOOL_COUNT || latest.current.settings.layout === 'dashboard') {
+        setCurrentTool(tool);
+      }
+      return;
+    }
+
     switch (event.key.toLowerCase()) {
       case 'escape':
         setSettingsOpen(false);
@@ -162,30 +189,6 @@ const App: React.FC = () => {
         if (event.ctrlKey || event.metaKey) {
           event.preventDefault();
           setHistoryOpen(true);
-        }
-        break;
-      case '1':
-        if (event.ctrlKey || event.metaKey) {
-          event.preventDefault();
-          setCurrentTool(0); // Focus Sessions
-        }
-        break;
-      case '2':
-        if (event.ctrlKey || event.metaKey) {
-          event.preventDefault();
-          setCurrentTool(1); // Timer
-        }
-        break;
-      case '3':
-        if (event.ctrlKey || event.metaKey) {
-          event.preventDefault();
-          setCurrentTool(2); // Stopwatch
-        }
-        break;
-      case '4':
-        if (event.ctrlKey || event.metaKey) {
-          event.preventDefault();
-          setCurrentTool(3); // Challenges
         }
         break;
       default:
@@ -229,7 +232,7 @@ const App: React.FC = () => {
               onOpenSettings={() => setSettingsOpen(true)}
               onOpenHistory={() => setHistoryOpen(true)}
               onReportProblem={reportProblem}
-              initialTool={currentTool}
+              currentTool={currentTool}
               onToolChange={setCurrentTool}
             />
           )}
@@ -243,24 +246,76 @@ const App: React.FC = () => {
                 justifyContent: 'center',
                 minHeight: '100vh',
                 p: 4,
-                // The focus timer's History and Settings buttons sit in this corner
+                pb: 10,
                 position: 'relative',
+                ...revealStyles(
+                  [timer.isRunning, countdownRunning, stopwatchRunning][currentTool] ?? false,
+                ),
               }}
             >
-              {currentTool === 0 && (
-                <ZenFocusTimer
-                  settings={settings}
-                  onOpenSettings={() => setSettingsOpen(true)}
-                  onOpenHistory={() => setHistoryOpen(true)}
-                />
-              )}
-              {currentTool === 1 && (
+              {/* Below any recovery banner, which floats over the top centre */}
+              <Box
+                className={REVEAL}
+                sx={{ position: 'absolute', top: 16, right: 16, display: 'flex', gap: 0.5 }}
+              >
+                <Tooltip title="History (Ctrl+H)">
+                  <IconButton
+                    aria-label="History"
+                    aria-keyshortcuts="Control+H"
+                    onClick={() => setHistoryOpen(true)}
+                    size="small"
+                    sx={{ color: 'text.secondary' }}
+                  >
+                    <History fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Settings (Ctrl+S)">
+                  <IconButton
+                    aria-label="Settings"
+                    aria-keyshortcuts="Control+S"
+                    onClick={() => setSettingsOpen(true)}
+                    size="small"
+                    sx={{ color: 'text.secondary' }}
+                  >
+                    <Settings fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </Box>
+
+              {/* The timers stay mounted while hidden, so a running countdown or stopwatch
+                  keeps going when you look at another tool */}
+              {[
+                <ZenFocusTimer key="focus" settings={settings} />,
                 <ZenCountdownTimer
+                  key="timer"
                   timeFormat={settings.timeFormat}
                   showEndTime={settings.showSessionEndTime}
-                />
-              )}
-              {currentTool === 2 && <ZenStopwatch />}
+                  onRunningStateChange={setCountdownRunning}
+                />,
+                <ZenStopwatch key="stopwatch" onRunningStateChange={setStopwatchRunning} />,
+              ].map((view, tool) => (
+                <Box
+                  key={tool}
+                  role="tabpanel"
+                  id={toolPanelId(tool)}
+                  aria-labelledby={toolTabId(tool)}
+                  hidden={currentTool !== tool}
+                >
+                  {view}
+                </Box>
+              ))}
+
+              <Box
+                className={REVEAL}
+                sx={{
+                  position: 'absolute',
+                  bottom: 24,
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                }}
+              >
+                <ToolSwitcher value={currentTool} onChange={setCurrentTool} />
+              </Box>
             </Box>
           )}
 

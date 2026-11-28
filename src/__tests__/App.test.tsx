@@ -117,6 +117,55 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: 'Start focus' })).toBeInTheDocument();
   });
 
+  it('shows the Zen tools as tabs, each naming its shortcut', async () => {
+    renderApp();
+    await screen.findByRole('button', { name: 'Start focus' });
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((t) => t.textContent)).toEqual(['Focus', 'Timer', 'Stopwatch']);
+    expect(tabs.map((t) => t.getAttribute('aria-keyshortcuts'))).toEqual([
+      'Control+1',
+      'Control+2',
+      'Control+3',
+    ]);
+    expect(screen.getByRole('tab', { name: 'Focus' })).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Timer' }));
+    expect(screen.getByRole('tabpanel', { name: 'Timer' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Start focus' })).toBeNull();
+  });
+
+  it('keeps a running stopwatch going while another tool is in view', async () => {
+    renderApp();
+    await screen.findByRole('button', { name: 'Start focus' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Stopwatch' }));
+    fireEvent.click(screen.getByRole('button', { name: /^start$/i }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Focus' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Stopwatch' }));
+    expect(screen.getByRole('button', { name: /^pause$/i })).toBeInTheDocument();
+  });
+
+  it('ignores Ctrl+4 in Zen, which has no Challenges', async () => {
+    renderApp();
+    await screen.findByRole('button', { name: 'Start focus' });
+    fireEvent.keyDown(document, { key: '4', ctrlKey: true });
+    expect(screen.getByRole('button', { name: 'Start focus' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Focus' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('switches Dashboard tools with Ctrl+number too', async () => {
+    mocks.settings = { focusDuration: 30, layout: 'dashboard' } as never;
+    renderApp();
+    const timerTool = await screen.findByRole('button', { name: 'Timer' }, { timeout: 5000 });
+    fireEvent.keyDown(document, { key: '2', ctrlKey: true });
+    expect(timerTool).toHaveAttribute('aria-current', 'page');
+    fireEvent.keyDown(document, { key: '4', ctrlKey: true });
+    expect(screen.getByRole('button', { name: 'Challenges' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    mocks.settings = { focusDuration: 30 };
+  });
+
   it('renders the saved layout', async () => {
     mocks.settings = { focusDuration: 30, layout: 'commandCenter' } as never;
     renderApp();
