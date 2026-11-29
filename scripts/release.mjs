@@ -90,7 +90,6 @@ const dryBump = capture('npx', ['commit-and-tag-version', '--dry-run', ...bumpAr
 const next = parseNextVersion(dryBump);
 const problems = preflightProblems({
   status: git('status', '--porcelain'),
-  branch: git('rev-parse', '--abbrev-ref', 'HEAD'),
   head: git('rev-parse', 'HEAD'),
   originMain: git('rev-parse', 'origin/main'),
   ghSignedIn: capture('gh', ['auth', 'status']) !== null,
@@ -151,8 +150,8 @@ try {
   }
 
   // 4. Publish: the tag first, then the release that hangs off it
-  step(`Pushing main and ${tagged}`);
-  run('git', ['push', '--atomic', 'origin', 'main', tagged]);
+  step(`Pushing to main, with ${tagged}`);
+  run('git', ['push', '--atomic', 'origin', 'HEAD:main', tagged]);
   // Pushed: from here on, undoing would rewrite published history
   pushed = tagged;
   tagged = null;

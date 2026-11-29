@@ -11,7 +11,6 @@ import {
 
 const ready = {
   status: '',
-  branch: 'main',
   head: 'abc',
   originMain: 'abc',
   ghSignedIn: true,
@@ -21,7 +20,7 @@ const ready = {
 };
 
 describe('preflightProblems', () => {
-  it('lets a clean, pushed main with a new version through', () => {
+  it('lets a clean checkout at origin/main with a new version through', () => {
     expect(preflightProblems(ready)).toEqual([]);
   });
 
@@ -29,16 +28,14 @@ describe('preflightProblems', () => {
     const problems = preflightProblems({
       ...ready,
       status: ' M src/App.tsx',
-      branch: 'feature',
       head: 'def',
       ghSignedIn: false,
       localOnlyTags: ['v2.1.0'],
       next: '0.1.0',
       remoteTags: ['v0.1.0'],
     });
-    expect(problems).toHaveLength(6);
+    expect(problems).toHaveLength(5);
     expect(problems.join('\n')).toMatch(/changes/);
-    expect(problems.join('\n')).toMatch(/not feature/);
     expect(problems.join('\n')).toMatch(/origin\/main/);
     expect(problems.join('\n')).toMatch(/gh auth login/);
     expect(problems.join('\n')).toMatch(/git tag -d v2\.1\.0/);

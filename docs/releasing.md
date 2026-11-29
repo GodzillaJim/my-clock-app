@@ -12,13 +12,14 @@ npm run release
 - Sign in the GitHub CLI once: `gh auth login`. The script uses its sign-in to push the tag and
   publish the release. A `GH_TOKEN` in the environment works too. Never put a token in a file in
   this repository.
-- Be on `main`, with nothing uncommitted, and level with `origin/main`.
+- Run it from a checkout at exactly `origin/main`, with nothing uncommitted: `main` itself after a
+  pull, or any branch or worktree level with it. The version commit is pushed to `main`.
 
 ## What it does
 
 1. **Checks the repository.** It stops if:
    - the tree is not clean;
-   - the branch is not `main`, or it differs from `origin/main`;
+   - the checkout is not at `origin/main`;
    - the GitHub CLI is not signed in;
    - the next version's tag is already on GitHub;
    - a version tag exists only in this clone (commit-and-tag-version would take it for the last
@@ -37,7 +38,7 @@ npm run release
 
    Installed copies read `latest.yml` and the blockmap to find and download updates (#67).
 
-5. **Pushes** `main` and the tag together (`git push --atomic`).
+5. **Pushes** the version commit to `main` and the tag together (`git push --atomic`).
 6. **Publishes a GitHub Release** for the tag with the four files, titled
    _Focus Sessions x.y.z_. Its notes are the version's section of `CHANGELOG.md`.
 
