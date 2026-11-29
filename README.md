@@ -49,6 +49,13 @@ Built with Electron, React and TypeScript, with all data stored locally in SQLit
 - Export and import all data, back up on demand, and restore any backup (Settings → Data)
 - _Report a problem_ (settings or sidebar) opens a pre-filled GitHub issue and shows the log file to attach
 
+**Updates**
+
+- The installed app checks GitHub Releases a little after launch and every few hours, downloads a new
+  version in the background and installs it when you quit. Between sessions it offers to restart now.
+  Settings → Data shows the version and has _Check for updates_. The portable `.exe` doesn't update
+  itself
+
 **Look and feel**
 
 - Three layouts: _Zen_ (just the timer), _Dashboard_ (tool rail, timer and today), _Command Center_

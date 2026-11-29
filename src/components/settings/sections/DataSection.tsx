@@ -5,6 +5,7 @@ import type { BackupInfo } from '../../../../electron/ipc/contract';
 import { useFocusTimerContext } from '@/features/timer/FocusTimerContext';
 import { createLogger } from '@/services/logger';
 import { SettingGroup } from '../SettingRow';
+import { UpdatesGroup } from './UpdatesGroup';
 
 const log = createLogger('DataSection');
 
@@ -178,8 +179,11 @@ export const DataSection: React.FC = () => {
         )}
       </SettingGroup>
 
+      <UpdatesGroup />
+
       <Typography variant="caption" component="p" sx={{ color: 'text.secondary', mt: 4 }}>
-        All data is stored on this computer. Nothing is sent to a server.
+        All data is stored on this computer and never leaves it. The app goes online only to check
+        GitHub for a newer version.
       </Typography>
     </Box>
   );

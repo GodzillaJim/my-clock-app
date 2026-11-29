@@ -60,6 +60,24 @@ export interface SessionNotificationPayload {
   sticky?: boolean;
 }
 
+/** Where updating stands (electron/main/updates.ts). */
+export type UpdateState =
+  /** This copy doesn't update itself: run from source, or the portable .exe. */
+  | { status: 'unsupported'; reason: 'development' | 'portable' }
+  | { status: 'idle' }
+  | { status: 'checking'; manual: boolean }
+  | { status: 'up-to-date'; checkedAt: number }
+  | { status: 'downloading'; version: string; percent: number }
+  /** Downloaded; installs when the app quits, or now on request. */
+  | { status: 'ready'; version: string }
+  /** Only after a check the user asked for. */
+  | { status: 'error'; message: string };
+
+export interface UpdateStatus {
+  currentVersion: string;
+  state: UpdateState;
+}
+
 /** Request/response channels (`ipcRenderer.invoke` → `ipcMain.handle`). */
 export interface InvokeChannels {
   // The timer outside the window: taskbar, tray, jump list, notifications
@@ -68,6 +86,12 @@ export interface InvokeChannels {
   'app:takeLaunchCommand': { args: []; result: TimerCommand | null };
   'session-notification': { args: [notification: SessionNotificationPayload]; result: void };
   'app:reportProblem': { args: []; result: void };
+
+  // Updates from GitHub Releases
+  'update:getStatus': { args: []; result: UpdateStatus };
+  'update:check': { args: []; result: void };
+  /** Restart into the downloaded update; false if none is ready or a session is running. */
+  'update:install': { args: []; result: boolean };
 
   // Data export, import, backup and restore (dialogs shown by main)
   'data:export': {
@@ -131,6 +155,8 @@ export type EventChannel =
   | 'timer-command'
   | 'tray-open-settings'
   | 'tray-open-history'
+  /** Updating changed; carries an UpdateStatus. */
+  | 'update-status'
   /** The system is about to sleep; carries the time (ms since epoch). */
   | 'system-suspend';
 
@@ -146,6 +172,13 @@ export interface ElectronAPI {
   takeLaunchCommand: Invoker<'app:takeLaunchCommand'>;
   sessionNotification: Invoker<'session-notification'>;
   reportProblem: Invoker<'app:reportProblem'>;
+
+  updates: {
+    getStatus: Invoker<'update:getStatus'>;
+    check: Invoker<'update:check'>;
+    install: Invoker<'update:install'>;
+    onStatus: (callback: (status: UpdateStatus) => void) => Unsubscribe;
+  };
 
   data: {
     export: Invoker<'data:export'>;

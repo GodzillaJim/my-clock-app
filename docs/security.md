@@ -6,11 +6,12 @@
 
 ## Threat model
 
-Focus Sessions is an offline, single-user desktop app. It loads no remote content and has no account or server. The realistic threats are:
+Focus Sessions is an offline, single-user desktop app. It loads no remote content and has no account or server. Its only network access is the updater in the main process (#67): the installed app reads `latest.yml` from the newest GitHub Release over HTTPS and downloads the installer it names. The realistic threats are:
 
 1. **Script running in the renderer**, for example through an XSS bug in a dependency. The goal is that such a script can reach nothing beyond the app's own data, and only through validated calls.
 2. **Tampering with the installed app**, for example by modifying `app.asar` or starting the binary as a plain Node runtime.
 3. **Supply-chain issues** in npm dependencies.
+4. **A malicious update.** Someone who can publish a release to the repository could ship any code to every installed copy.
 
 A local attacker who already runs code as the same Windows user is out of scope. They can read the database directly.
 
@@ -77,6 +78,8 @@ SQLite (userData/focus-sessions.db)
 - **`FOCUS_USER_DATA_DIR` moves the profile.** It is used for isolated test runs. Anyone who can set the app's environment already runs code as the user.
 - **Key-value documents (app state, lifetime stats) are checked only for being JSON objects.** They are stored as opaque JSON and never reach SQL.
 - **Unsigned builds.** Windows SmartScreen warns on first run. Code signing is an open decision (#68).
+- **Updates are checked by checksum, not signature.** electron-updater compares the download with the sha512 in `latest.yml`. That catches a corrupted download but not a malicious release, because both files come from the same release. Signature checks need signed builds (#68). Until then, the protection against threat 4 is the GitHub account itself: only its owner can publish releases, so keep two-factor sign-in on for it.
+- **The renderer can ask to check for and install updates.** `update:check` takes no arguments, and `update:install` only restarts into an update that was already downloaded, never during a session.
 - **Dev-only advisories.** `npm audit` reports 6 moderate issues in `minimatch` under electron-builder, which is a build-time tool only. The suggested fix downgrades electron-builder, so it is not applied. Production dependencies: 0 known vulnerabilities.
 
 ## Keeping it this way
@@ -95,4 +98,4 @@ SQLite (userData/focus-sessions.db)
   npx @electron/fuses read --app "release/<version>/win-unpacked/Focus Sessions.exe"
   ```
 
-- Re-run this review when adding remote content, auto-update (#67) or new native capabilities.
+- Re-run this review when adding remote content, changing how updates are fetched, or adding native capabilities.
