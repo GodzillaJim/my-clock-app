@@ -77,6 +77,13 @@ const App: React.FC = () => {
   const latest = useRef({ settings, currentTool, historyOpen, shortcutsOpen, welcoming });
   latest.current = { settings, currentTool, historyOpen, shortcutsOpen, welcoming };
 
+  // A block that ends waits for Start when the setting asks for it, from the next block on
+  const { setPauseBetweenBlocks } = timer.actions;
+  useEffect(
+    () => setPauseBetweenBlocks(settings.pauseBetweenBlocks),
+    [settings.pauseBetweenBlocks, setPauseBetweenBlocks],
+  );
+
   // The next session's length follows the setting until the user picks a preset
   const { phase, setPlannedMinutes } = timer;
   useEffect(() => {

@@ -11,7 +11,7 @@ const THEMES: { value: AppSettings['theme']; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ];
 
-/** Theme and layout. */
+/** Theme, layout, and what closing the window does. */
 export const AppearanceSection: React.FC<SettingsSectionProps> = ({ settings, onChange }) => (
   <Box>
     <SettingGroup title="Look">
@@ -47,6 +47,33 @@ export const AppearanceSection: React.FC<SettingsSectionProps> = ({ settings, on
               </MenuItem>
             ))}
           </Select>
+        )}
+      </SettingRow>
+    </SettingGroup>
+
+    <SettingGroup title="Window">
+      <SettingRow
+        label="Closing the window"
+        description="Quitting ends a running session; you can resume it next time."
+      >
+        {({ labelId, descriptionId }) => (
+          <ToggleButtonGroup
+            exclusive
+            size="small"
+            aria-labelledby={labelId}
+            aria-describedby={descriptionId}
+            value={settings.closeAction}
+            onChange={(_, value: AppSettings['closeAction'] | null) =>
+              value && onChange('closeAction', value)
+            }
+          >
+            <ToggleButton value="tray" sx={{ px: 1.5 }}>
+              Keep running in the tray
+            </ToggleButton>
+            <ToggleButton value="quit" sx={{ px: 1.5 }}>
+              Quit
+            </ToggleButton>
+          </ToggleButtonGroup>
         )}
       </SettingRow>
     </SettingGroup>

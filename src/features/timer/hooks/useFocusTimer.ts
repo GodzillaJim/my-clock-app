@@ -61,9 +61,14 @@ export function useFocusTimer() {
   const [state, setState] = useState<FocusState>(initialFocusState);
   const stateRef = useRef(state);
   const [now, setNow] = useState(() => Date.now());
+  // The setting, read when a block ends; App keeps it current
+  const pauseBetweenBlocks = useRef(false);
 
   const dispatch = useCallback((event: FocusEvent) => {
-    const { state: next, effects } = transition(stateRef.current, event, { newId: uuidv4 });
+    const { state: next, effects } = transition(stateRef.current, event, {
+      newId: uuidv4,
+      pauseBetweenBlocks: pauseBetweenBlocks.current,
+    });
     if (next !== stateRef.current) {
       stateRef.current = next;
       setState(next);
@@ -105,6 +110,10 @@ export function useFocusTimer() {
       /** Save the crash-recovery snapshot immediately. */
       flushSnapshot: () => dispatch({ type: 'SNAPSHOT', now: Date.now() }),
       fastForward: (seconds = 30) => dispatch({ type: 'FAST_FORWARD', now: Date.now(), seconds }),
+      /** Whether a block that ends waits for Start before the next one begins. */
+      setPauseBetweenBlocks: (on: boolean) => {
+        pauseBetweenBlocks.current = on;
+      },
     }),
     [dispatch],
   );
@@ -117,6 +126,8 @@ export function useFocusTimer() {
     phase: state.phase,
     isRunning: running,
     isPaused: state.phase === 'paused',
+    /** Paused before a block that hasn't started: the last one ended and waits for Start. */
+    isWaiting: state.phase === 'paused' && state.waiting,
     isComplete: state.phase === 'complete',
     /** A plan is in progress (running or paused). */
     hasSession: state.phase === 'running' || state.phase === 'paused',

@@ -27,8 +27,12 @@ const deps = () => {
 };
 
 /** Runs events in order, collecting every effect. */
-function run(events: FocusEvent[], from: FocusState = initialFocusState) {
-  const d = deps();
+function run(
+  events: FocusEvent[],
+  from: FocusState = initialFocusState,
+  pauseBetweenBlocks = false,
+) {
+  const d = { ...deps(), pauseBetweenBlocks };
   let state = from;
   const effects: FocusEffect[] = [];
   for (const event of events) {
@@ -490,5 +494,70 @@ describe('RESUME_PLAN', () => {
     expect(
       transition(running, { type: 'RESUME_PLAN', now: T0, plan: interrupted }, deps()).state,
     ).toBe(running);
+  });
+});
+
+describe('pause between blocks', () => {
+  const waitRun = (events: FocusEvent[]) => run(events, initialFocusState, true);
+  const firstBlockDone = [start(4), ...ticks(T0, T0 + MIN)]; // F1 B2 F1
+
+  it('waits at the start of the break instead of running it', () => {
+    const { state, effects } = waitRun(firstBlockDone);
+    expect(state).toMatchObject({ phase: 'paused', waiting: true, index: 1, elapsedMs: 0 });
+    expect(of(effects, 'recordSession')).toHaveLength(1);
+    expect(of(effects, 'notify').at(-1)!.notification).toMatchObject({
+      title: 'Time for a break',
+      body: 'That block is done. Start the 2-minute break when you’re ready.',
+    });
+  });
+
+  it('starts the break when resumed, from that moment, without counting the wait as paused', () => {
+    const later = T0 + 10 * MIN;
+    const { state, effects } = waitRun([
+      ...firstBlockDone,
+      { type: 'RESUME', now: later },
+      ...ticks(later, later + 2 * MIN),
+    ]);
+    const records = of(effects, 'recordSession').map((e) => e.record);
+    expect(records[1]).toMatchObject({
+      type: SessionType.SHORT_BREAK,
+      startTime: new Date(later),
+      actualDuration: 120,
+      pausedTime: 0,
+    });
+    // ...and then waits again before the last focus block
+    expect(state).toMatchObject({ phase: 'paused', waiting: true, index: 2 });
+    expect(of(effects, 'notify').at(-1)!.notification).toMatchObject({
+      title: 'Break’s over',
+      body: 'Start the next 1-minute block when you’re ready.',
+    });
+  });
+
+  it('still completes the plan after the last block', () => {
+    const t1 = T0 + 5 * MIN;
+    const t2 = T0 + 10 * MIN;
+    const { state } = waitRun([
+      ...firstBlockDone,
+      { type: 'RESUME', now: t1 },
+      ...ticks(t1, t1 + 2 * MIN),
+      { type: 'RESUME', now: t2 },
+      ...ticks(t2, t2 + MIN),
+    ]);
+    expect(state.phase).toBe('complete');
+  });
+
+  it('skips a waiting break straight into the next focus block', () => {
+    const { state } = waitRun([...firstBlockDone, { type: 'SKIP', now: T0 + 2 * MIN }]);
+    expect(state).toMatchObject({ phase: 'running', waiting: false, index: 2 });
+  });
+
+  it('records no session for a block that never started when stopped', () => {
+    const { effects } = waitRun([...firstBlockDone, { type: 'STOP', now: T0 + 3 * MIN }]);
+    expect(of(effects, 'recordSession')).toHaveLength(1); // only the finished focus block
+  });
+
+  it('runs blocks back to back when off', () => {
+    const { state } = run(firstBlockDone);
+    expect(state).toMatchObject({ phase: 'running', waiting: false, index: 1 });
   });
 });

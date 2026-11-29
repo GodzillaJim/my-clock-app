@@ -62,12 +62,10 @@ export interface AppSettings {
   // Timer Configuration
   focusDuration: number; // minutes (1-240)
   shortBreakDuration: number; // minutes
-  resumeStrategy: 'elapsed' | 'pause'; // How to handle time when app was closed
   quickPresets: number[]; // Quick duration presets in minutes
 
   // Display Settings
   timeFormat: '12h' | '24h';
-  showSessionStartTime: boolean;
   showSessionEndTime: boolean;
 
   // Notification Settings
@@ -80,9 +78,10 @@ export interface AppSettings {
   enableTickSound: boolean;
 
   // Behavior Settings
-  autoStartBreaks: boolean;
-  autoStartNextSession: boolean;
-  minimizeToSystemTray: boolean;
+  /** When a block ends, wait for Start before the next one (a break or focus) begins. */
+  pauseBetweenBlocks: boolean;
+  /** Closing the window hides it to the tray, or quits the app. */
+  closeAction: 'tray' | 'quit';
 
   // UI Settings
   theme: 'light' | 'dark' | 'system';
@@ -126,10 +125,8 @@ export interface SessionNotification {
 export const DEFAULT_SETTINGS: AppSettings = {
   focusDuration: 25,
   shortBreakDuration: 5,
-  resumeStrategy: 'elapsed',
   quickPresets: [15, 25, 30, 45, 60],
   timeFormat: '12h',
-  showSessionStartTime: true,
   showSessionEndTime: true,
   enableAudioNotifications: true,
   enableVisualNotifications: true,
@@ -138,9 +135,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   sessionCompleteSound: 'default',
   breakCompleteSound: 'default',
   enableTickSound: false,
-  autoStartBreaks: false,
-  autoStartNextSession: false,
-  minimizeToSystemTray: true,
+  pauseBetweenBlocks: false,
+  closeAction: 'tray',
   theme: 'system',
   layout: 'zen',
 };

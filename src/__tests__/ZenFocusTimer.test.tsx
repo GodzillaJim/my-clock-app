@@ -42,6 +42,13 @@ const baseSettings: AppSettings = {
   quickPresets: [15, 25, 50],
 };
 
+/** Turns on Pause between blocks, as App does from the setting. */
+const PauseBetweenBlocks: React.FC = () => {
+  const { actions } = useFocusTimerContext();
+  React.useEffect(() => actions.setPauseBetweenBlocks(true), [actions]);
+  return null;
+};
+
 /** Resumes plan through the shared timer once mounted, as App does for History/recovery. */
 const ResumeOnMount: React.FC<{ plan: SessionPlan }> = ({ plan }) => {
   const { actions } = useFocusTimerContext();
@@ -90,6 +97,31 @@ describe('ZenFocusTimer', () => {
   afterEach(() => {
     vi.clearAllMocks();
     vi.useRealTimers();
+  });
+
+  it('waits for Start before the break when pausing between blocks', async () => {
+    const settings = { ...baseSettings, focusDuration: 1, shortBreakDuration: 1 };
+    render(
+      <ThemeProvider theme={buildAppTheme(settings, true)}>
+        <FocusTimerProvider initialMinutes={2}>
+          <ZenFocusTimer settings={settings} />
+          <PauseBetweenBlocks />
+        </FocusTimerProvider>
+      </ThemeProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Start focus' }));
+    await tick(61_000);
+
+    expect(status('Break next')).toBeInTheDocument();
+    expect(screen.queryByText(/ends /)).toBeNull();
+    expect(screen.getByText('01:00')).toBeInTheDocument();
+    await tick(5_000);
+    expect(screen.getByText('01:00')).toBeInTheDocument(); // not counting down
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start break' }));
+    expect(status('Break')).toBeInTheDocument();
+    await tick(1_000);
+    expect(screen.getByText('00:59')).toBeInTheDocument();
   });
 
   it('renders idle with the default focus duration', () => {

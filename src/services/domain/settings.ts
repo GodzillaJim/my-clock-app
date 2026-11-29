@@ -5,15 +5,41 @@ import { localDate } from '@/lib/dates';
 
 const log = createLogger('settings');
 
+/** Settings that were stored but never did anything, removed in #120. */
+interface RetiredSettings {
+  uiTheme?: unknown;
+  resumeStrategy?: unknown;
+  showSessionStartTime?: unknown;
+  autoStartBreaks?: unknown;
+  autoStartNextSession?: unknown;
+  minimizeToSystemTray?: unknown;
+}
+
 /**
  * Saved settings brought up to the current shape: settings added in newer versions get
- * their defaults, and the retired visual styles (`uiTheme`) map onto the one style.
- * Deep Focus was always dark, so it becomes the dark theme; Aerogel keeps its setting.
+ * their defaults, and retired ones are dropped or mapped onto their successors:
+ * - The retired visual styles (`uiTheme`): Deep Focus was always dark, so it becomes
+ *   the dark theme; Aerogel keeps its setting.
+ * - Someone who turned off "Minimize to system tray" wanted closing to quit, which
+ *   `closeAction` now does.
+ * - The auto-start switches never worked (blocks always ran back to back), so they
+ *   don't decide `pauseBetweenBlocks`; it starts off, as the app always behaved.
  */
 export function migrateSettings(saved: unknown): AppSettings {
-  const { uiTheme, ...rest } = (saved ?? {}) as Partial<AppSettings> & { uiTheme?: unknown };
+  const {
+    uiTheme,
+    minimizeToSystemTray,
+    resumeStrategy: _resume,
+    showSessionStartTime: _startTime,
+    autoStartBreaks: _breaks,
+    autoStartNextSession: _next,
+    ...rest
+  } = (saved ?? {}) as Partial<AppSettings> & RetiredSettings;
   const settings: AppSettings = { ...DEFAULT_SETTINGS, ...rest };
   if (uiTheme === 'deepFocus') settings.theme = 'dark';
+  if (rest.closeAction === undefined && minimizeToSystemTray === false) {
+    settings.closeAction = 'quit';
+  }
   return settings;
 }
 

@@ -31,6 +31,7 @@ import { createLogger, initLogging, logFilePath } from './logger';
 import { buildIssueUrl } from './reportProblem';
 import pkg from '../../package.json';
 import { onceEver } from './once';
+import { savedCloseAction } from './closeAction';
 
 const log = createLogger('main');
 
@@ -331,8 +332,12 @@ async function createWindow() {
     }
   });
 
-  // Handle window close event for tray functionality
+  // Closing hides the window to the tray, unless the user chose to quit instead
   win.on('close', (event) => {
+    if (!isQuitting && savedCloseAction(getDatabase()) === 'quit') {
+      isQuitting = true;
+      return;
+    }
     if (!isQuitting) {
       event.preventDefault();
       if (win) {

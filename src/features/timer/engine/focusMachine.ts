@@ -3,6 +3,7 @@
  *
  *   idle ──START / RESUME_PLAN──▶ running ⇄ paused
  *                                   │  TICK (segment ends) / SKIP → next segment
+ *                                   │    (with pauseBetweenBlocks: → paused, waiting, until RESUME)
  *                                   ├─ last segment ends ──▶ complete ──RESET──▶ idle
  *                                   └─ STOP ──▶ idle (plan abandoned)
  *
@@ -59,6 +60,11 @@ export interface FocusState {
   lastSnapshotAt: number;
   /** Clock reading of the previous TICK (or start/resume), to notice sleep and clock jumps. */
   lastTickAt: number;
+  /**
+   * Paused at the start of a segment that hasn't begun: the previous one ended
+   * and `pauseBetweenBlocks` waits for the user. Waiting is not paused time.
+   */
+  waiting: boolean;
 }
 
 export type FocusEvent =
@@ -94,6 +100,8 @@ export interface Transition {
 
 export interface FocusDeps {
   newId: NewId;
+  /** When a block ends on its own, wait for the user before starting the next. */
+  pauseBetweenBlocks?: boolean;
 }
 
 /** How often the running plan is snapshotted for crash recovery. */
@@ -119,6 +127,7 @@ export const initialFocusState: FocusState = {
   pausedMs: 0,
   lastSnapshotAt: 0,
   lastTickAt: 0,
+  waiting: false,
 };
 
 // ---------------------------------------------------------------------------
@@ -190,6 +199,7 @@ function freshSegmentState(plan: SessionPlan, index: number, now: number): Focus
     pausedMs: 0,
     lastSnapshotAt: now,
     lastTickAt: now,
+    waiting: false,
   };
 }
 
@@ -219,6 +229,9 @@ const minutes = (seconds: number) => {
   return `${m} ${m === 1 ? 'minute' : 'minutes'}`;
 };
 
+/** "25-minute", as an adjective. */
+const minuteLong = (seconds: number) => `${Math.max(1, Math.round(seconds / 60))}-minute`;
+
 const sleptNotice: FocusEffect = {
   type: 'notify',
   notification: {
@@ -228,9 +241,10 @@ const sleptNotice: FocusEffect = {
   },
 };
 
-/** Paused time of the current segment, including an ongoing pause. */
+/** Paused time of the current segment, including an ongoing pause (but not waiting to start). */
 function pausedMsAt(state: FocusState, now: number): number {
-  return state.pausedMs + (state.pausedAt === null ? 0 : Math.max(0, now - state.pausedAt));
+  if (state.waiting || state.pausedAt === null) return state.pausedMs;
+  return state.pausedMs + Math.max(0, now - state.pausedAt);
 }
 
 function sessionRecord(
@@ -279,14 +293,29 @@ const segmentNotification = (segment: SessionPlanSegment): FocusNotification =>
         body: `That block is done. Rest for ${minutes(segment.plannedDuration)}.`,
       };
 
+/** The same, when the next part waits for the user to start it. */
+const waitingNotification = (segment: SessionPlanSegment): FocusNotification =>
+  segment.type === SessionType.FOCUS
+    ? {
+        type: 'session_start',
+        title: 'Break’s over',
+        body: `Start the next ${minuteLong(segment.plannedDuration)} block when you’re ready.`,
+      }
+    : {
+        type: 'break_complete',
+        title: 'Time for a break',
+        body: `That block is done. Start the ${minuteLong(segment.plannedDuration)} break when you’re ready.`,
+      };
+
 /**
  * Ends the current segment with `status` and moves on: to the next segment
- * when there is one, otherwise to `complete`.
+ * when there is one (waiting for the user if `wait`), otherwise to `complete`.
  */
 function finishSegment(
   state: FocusState,
   now: number,
   status: 'completed' | 'skipped',
+  wait = false,
 ): Transition {
   const plan = state.plan!;
   const segment = plan.segments[state.index];
@@ -313,13 +342,19 @@ function finishSegment(
   if (nextIndex < segments.length) {
     segments[nextIndex] = { ...segments[nextIndex], status: 'in_progress', actualStartTime: now };
     const next = withSegments(plan, segments, now, { currentSegmentIndex: nextIndex });
+    const fresh = freshSegmentState(next, nextIndex, now);
     return {
-      state: freshSegmentState(next, nextIndex, now),
+      state: wait
+        ? { ...fresh, phase: 'paused', runningSince: null, pausedAt: now, waiting: true }
+        : fresh,
       effects: [
         { type: 'recordSession', record },
         { type: 'savePlan', plan: next },
         { type: 'savePlanSnapshot', plan: next },
-        { type: 'notify', notification: segmentNotification(segments[nextIndex]) },
+        {
+          type: 'notify',
+          notification: (wait ? waitingNotification : segmentNotification)(segments[nextIndex]),
+        },
       ],
     };
   }
@@ -422,6 +457,20 @@ export function transition(state: FocusState, event: FocusEvent, deps: FocusDeps
 
     case 'RESUME': {
       if (state.phase !== 'paused') return unchanged(state);
+      if (state.waiting) {
+        // The waiting segment begins now: its start moves to when the user started it
+        const plan = state.plan!;
+        const segments = [...plan.segments];
+        segments[state.index] = { ...segments[state.index], actualStartTime: event.now };
+        const started = withSegments(plan, segments, event.now);
+        return {
+          state: freshSegmentState(started, state.index, event.now),
+          effects: [
+            { type: 'savePlan', plan: started },
+            { type: 'savePlanSnapshot', plan: started },
+          ],
+        };
+      }
       return {
         state: {
           ...state,
@@ -451,7 +500,7 @@ export function transition(state: FocusState, event: FocusEvent, deps: FocusDeps
         };
       }
       if (remainingMs(ticked, event.now) <= 0) {
-        return finishSegment(ticked, event.now, 'completed');
+        return finishSegment(ticked, event.now, 'completed', deps.pauseBetweenBlocks);
       }
       if (event.now - ticked.lastSnapshotAt < SNAPSHOT_INTERVAL_MS) {
         return { state: ticked, effects: [] };
@@ -488,19 +537,25 @@ export function transition(state: FocusState, event: FocusEvent, deps: FocusDeps
         status: 'abandoned',
         actualEndTime: event.now,
       });
+      // A segment still waiting to start was never begun, so there is no session to record
+      const record: FocusEffect[] = state.waiting
+        ? []
+        : [
+            {
+              type: 'recordSession',
+              record: sessionRecord(
+                state,
+                segment,
+                event.now,
+                CompletionStatus.INTERRUPTED,
+                actualSeconds,
+              ),
+            },
+          ];
       return {
         state: initialFocusState,
         effects: [
-          {
-            type: 'recordSession',
-            record: sessionRecord(
-              state,
-              segment,
-              event.now,
-              CompletionStatus.INTERRUPTED,
-              actualSeconds,
-            ),
-          },
+          ...record,
           { type: 'savePlan', plan: abandoned },
           { type: 'clearPlanSnapshot' },
           { type: 'recalculateStats' },
