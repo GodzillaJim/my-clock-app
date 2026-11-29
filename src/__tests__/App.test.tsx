@@ -47,7 +47,7 @@ vi.mock('@/services/domain', () => ({
       recalculate: vi.fn(() => Promise.resolve(emptyLifetimeStats())),
     },
     sessions: { add: vi.fn(() => Promise.resolve()) },
-    challenges: { list: vi.fn(() => Promise.resolve([])) },
+    challenges: { list: vi.fn(() => Promise.resolve([])), onChange: vi.fn(() => () => {}) },
   },
 }));
 vi.mock('@/services/persistenceService', () => ({

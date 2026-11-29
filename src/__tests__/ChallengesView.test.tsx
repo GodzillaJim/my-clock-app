@@ -12,12 +12,14 @@ import {
   type Challenge,
 } from '@/features/timer/types';
 
+const listeners = vi.hoisted(() => new Set<() => void>());
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   byId: vi.fn(),
   create: vi.fn(),
   remove: vi.fn(),
   markDay: vi.fn(),
+  onChange: vi.fn(),
 }));
 
 vi.mock('@/services/domain', () => ({ services: { challenges: mocks } }));
@@ -55,6 +57,16 @@ describe('ChallengesView', () => {
     vi.clearAllMocks();
     mocks.list.mockResolvedValue([writing]);
     mocks.byId.mockResolvedValue(writing);
+    // Like the real service: changes notify whoever is listening
+    listeners.clear();
+    mocks.onChange.mockImplementation((listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    });
+    const notify = async () => listeners.forEach((l) => l());
+    mocks.create.mockImplementation(notify);
+    mocks.remove.mockImplementation(notify);
+    mocks.markDay.mockImplementation(notify);
   });
 
   it('lists challenges with their progress in words', async () => {
@@ -72,7 +84,7 @@ describe('ChallengesView', () => {
 
   it('opens a challenge and marks a day as missed', async () => {
     renderView();
-    fireEvent.click(await screen.findByRole('button', { name: /^Write every morning\./ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Write every morning/ }));
 
     expect(
       screen.getByText(

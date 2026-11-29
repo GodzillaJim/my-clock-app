@@ -36,6 +36,17 @@ export function dayStatusLabel(status: ChallengeDayStatus): string {
   }
 }
 
+/** Running challenges that have a day to mark today, each with that day. */
+export function todaysChallenges(
+  challenges: Challenge[],
+  today: string,
+): { challenge: Challenge; day: Challenge['days'][number] }[] {
+  return challenges.flatMap((challenge) => {
+    const day = challenge.days.find((d) => d.date === today);
+    return challenge.status === ChallengeStatus.ACTIVE && day ? [{ challenge, day }] : [];
+  });
+}
+
 /** One line for the list: "12 of 30 days done · 18 days left". */
 export function challengeProgressLine(challenge: Challenge, today: string): string {
   const total = challenge.days.length;

@@ -18,6 +18,7 @@ import { ToolSwitcher, toolPanelId, toolTabId } from './components/timer/ToolSwi
 import { REVEAL, revealStyles } from './components/timer/ControlRow';
 import { ZEN_TOOL_COUNT, toolForShortcut } from './features/timer/tools';
 import { isShortcutsKey } from './features/shortcuts';
+import { isTextEntry } from './features/isTextEntry';
 import { AppSettings, DEFAULT_SETTINGS, SessionPlan } from './features/timer/types';
 import { services } from '@/services/domain';
 import { notificationService } from './services/notificationService';
@@ -191,9 +192,8 @@ const App: React.FC = () => {
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
-      return;
-    }
+    // Typing in a field is never a shortcut; a focused checkbox or switch doesn't block them
+    if (isTextEntry(event.target)) return;
 
     // Registered once on mount: read state through `latest`, never directly (it would be stale).
     if (isTimerSpace(event, latest.current.currentTool, latest.current.historyOpen)) {

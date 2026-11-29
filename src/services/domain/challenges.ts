@@ -17,9 +17,22 @@ export type NewChallenge = Omit<
   | 'longestStreak'
 >;
 
-/** Multi-day habit challenges and their daily check-ins. */
+/**
+ * Multi-day habit challenges and their daily check-ins. Views that show them
+ * listen with `onChange`, so a check-in made in one place shows in the others
+ * (the Dashboard shows today's check-ins beside the Challenges list).
+ */
 export function createChallengeService(db: FocusDb) {
+  const listeners = new Set<() => void>();
+  const changed = () => listeners.forEach((listener) => listener());
+
   return {
+    /** Calls `listener` after any challenge is created, marked or removed; returns an unsubscribe. */
+    onChange(listener: () => void): () => void {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+
     async list(): Promise<Challenge[]> {
       try {
         return await db.challenges.getAll();
@@ -51,6 +64,7 @@ export function createChallengeService(db: FocusDb) {
         longestStreak: 0,
       };
       await db.challenges.save(challenge);
+      changed();
       return challenge;
     },
 
@@ -70,11 +84,13 @@ export function createChallengeService(db: FocusDb) {
       const updated: Challenge = { ...challenge, ...challengeProgress(challenge), updatedAt: now };
       updated.status = challengeStatus(updated, localDate(now));
       await db.challenges.save(updated);
+      changed();
       return updated;
     },
 
     async remove(id: string): Promise<void> {
       await db.challenges.delete(id);
+      changed();
     },
   };
 }

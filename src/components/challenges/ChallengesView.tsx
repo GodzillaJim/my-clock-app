@@ -56,7 +56,10 @@ export const ChallengesView: React.FC = () => {
 
   const load = async () => {
     try {
-      setChallenges(await services.challenges.list());
+      const list = await services.challenges.list();
+      setChallenges(list);
+      // The open challenge follows too: it may have been marked elsewhere
+      setSelected((open) => (open ? (list.find((c) => c.id === open.id) ?? null) : open));
     } catch (error) {
       log.error('Failed to load challenges:', error);
     } finally {
@@ -64,13 +67,14 @@ export const ChallengesView: React.FC = () => {
     }
   };
 
+  // Loads now, and again whenever a challenge changes (here or in today's check-ins)
   useEffect(() => {
     void load();
+    return services.challenges.onChange(() => void load());
   }, []);
 
   const create = async (challenge: NewChallenge) => {
     await services.challenges.create(challenge);
-    await load();
   };
 
   const confirmDelete = async () => {
@@ -78,7 +82,6 @@ export const ChallengesView: React.FC = () => {
     await services.challenges.remove(toDelete.id);
     if (selected?.id === toDelete.id) setSelected(null);
     setToDelete(null);
-    await load();
   };
 
   const openDay = (d: ChallengeDay) => {
@@ -97,9 +100,6 @@ export const ChallengesView: React.FC = () => {
     );
     setDay(null);
     setDayNote('');
-    await load();
-    const updated = await services.challenges.byId(selected.id);
-    if (updated) setSelected(updated);
   };
 
   const active = challenges.filter((c) => c.status === ChallengeStatus.ACTIVE);

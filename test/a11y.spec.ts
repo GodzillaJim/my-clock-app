@@ -2,6 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { type ElectronApplication, type Page, _electron as electron } from 'playwright';
+import type { ElectronAPI } from '../electron/ipc/contract';
+import { addDays, localDate } from '../src/lib/dates';
+import { createChallengeDays, type Challenge } from '../src/features/timer/types';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { createRequire } from 'node:module';
 import type { RunOptions } from 'axe-core';
@@ -29,6 +32,8 @@ interface Violation {
   help: string;
   nodes: { target: string[]; html: string; failureSummary?: string }[];
 }
+
+type BridgeWindow = Window & { electronAPI: ElectronAPI };
 
 let app: ElectronApplication;
 let page: Page;
@@ -87,6 +92,28 @@ describe('accessibility (WCAG 2.1 AA)', () => {
         await page.getByRole('main', { name: 'Welcome to Focus Sessions' }).waitFor();
         await check('welcome');
         await page.getByRole('button', { name: 'Get started' }).click();
+        // A running challenge, so today's check-in and the Challenges list have content
+        const start = addDays(localDate(), -3);
+        const end = addDays(localDate(), 26);
+        const challenge = {
+          id: 'a11y',
+          name: 'Write every morning',
+          startDate: start,
+          endDate: end,
+          durationDays: 30,
+          status: 'active',
+          days: createChallengeDays(start, end),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          completedDays: 0,
+          failedDays: 0,
+          currentStreak: 0,
+          longestStreak: 0,
+        } as Challenge;
+        await page.evaluate(
+          (c) => (window as unknown as BridgeWindow).electronAPI.db.challenges.save(c),
+          challenge,
+        );
       }
 
       // Zen: each tool, and the focus timer running
@@ -132,6 +159,7 @@ describe('accessibility (WCAG 2.1 AA)', () => {
       await page.getByRole('button', { name: 'Save changes' }).click();
       await page.getByRole('dialog').waitFor({ state: 'hidden' });
       await page.getByRole('navigation', { name: 'Tools' }).waitFor();
+      await page.getByRole('checkbox', { name: 'Write every morning' }).waitFor();
       await check('dashboard');
       await page.getByRole('button', { name: 'Challenges' }).click();
       await page.getByRole('button', { name: 'New challenge' }).waitFor();
