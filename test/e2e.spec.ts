@@ -242,6 +242,35 @@ if (process.platform === 'linux') {
       expect(await startButton.isEnabled()).toBe(true);
     });
 
+    test('nothing moves when Windows animation effects are off', async () => {
+      /** Elements that would animate or transition over time, by tag and class. */
+      const moving = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('*')]
+            .filter((el) => {
+              const cs = getComputedStyle(el);
+              const times = [cs.animationDuration, cs.transitionDuration].join(',').split(',');
+              return (
+                (cs.animationName !== 'none' || cs.transitionProperty !== 'none') &&
+                times.some((t) => parseFloat(t) > 0)
+              );
+            })
+            .map((el) => `${el.tagName.toLowerCase()}.${el.className}`),
+        );
+
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.keyboard.press('Control+s');
+      const dialog = page.getByRole('dialog', { name: 'Settings' });
+      await dialog.waitFor();
+      expect(await moving()).toEqual([]);
+      // Dialogs open and close at once: no fade to wait for
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden', timeout: 1000 });
+
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      expect((await moving()).length).toBeGreaterThan(0);
+    });
+
     test('starts a focus session and stops it again', async () => {
       await page
         .getByRole('button', { name: /^Start (\d+m )?focus$/i })

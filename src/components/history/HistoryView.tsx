@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Button, IconButton, Skeleton, Tooltip, Typography, useTheme } from '@mui/material';
+import { motion } from '@/theme/tokens';
 import { ArrowBack } from '@mui/icons-material';
 import {
   LifetimeStats,
@@ -161,7 +162,13 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ settings, onClose, onR
     >
       <Box
         component="main"
-        sx={{ maxWidth: 1080, mx: 'auto', px: { xs: 3, md: 6 }, py: { xs: 3, md: 5 } }}
+        sx={{
+          maxWidth: 1080,
+          mx: 'auto',
+          px: { xs: 3, md: 6 },
+          py: { xs: 3, md: 5 },
+          animation: motion.enter,
+        }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3, ml: -1 }}>
           <Tooltip title="Back (Esc)">

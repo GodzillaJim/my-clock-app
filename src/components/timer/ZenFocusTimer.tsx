@@ -50,6 +50,7 @@ export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({ settings, onRunnin
           justifyContent: 'center',
           py: 8,
           textAlign: 'center',
+          animation: motion.enter,
         }}
       >
         <CheckCircleOutlined sx={{ fontSize: 48, color: 'success.main', mb: 2 }} />
@@ -108,8 +109,10 @@ export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({ settings, onRunnin
       >
         <Box
           component="span"
+          key={status}
           data-testid="timer-status"
           sx={{
+            animation: motion.swap,
             color: isRunning ? accent : 'text.secondary',
             transition: `color ${motion.base} ${motion.easeOut}`,
           }}

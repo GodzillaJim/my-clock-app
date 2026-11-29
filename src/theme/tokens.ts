@@ -240,6 +240,8 @@ export const typography = {
 
 export const radius = { sm: 8, md: 12, lg: 16, pill: 999, round: '50%' } as const;
 
+const easeOut = 'cubic-bezier(0.25, 1, 0.5, 1)';
+
 export const motion = {
   /** Hover and state feedback. */
   fast: '150ms',
@@ -248,8 +250,27 @@ export const motion = {
   /** Entering and leaving surfaces. */
   slow: '250ms',
   /** ease-out-quart */
-  easeOut: 'cubic-bezier(0.25, 1, 0.5, 1)',
+  easeOut,
+  /** Something that appears (a view, a finished session): a short fade and rise. */
+  enter: `fs-enter 250ms ${easeOut} both`,
+  /** A control or word that swaps for another in place: a fade only. */
+  swap: `fs-swap 200ms ${easeOut} both`,
+  /** How far a pressed button sinks. */
+  pressScale: 0.97,
 } as const;
+
+/**
+ * The keyframes `motion.enter` and `motion.swap` name, for the app's global
+ * styles. Under reduced motion the global stylesheet zeroes every animation's
+ * duration, so each lands straight on its final frame.
+ */
+export const motionKeyframes = {
+  '@keyframes fs-enter': {
+    from: { opacity: 0, transform: 'translateY(6px)' },
+    to: { opacity: 1, transform: 'none' },
+  },
+  '@keyframes fs-swap': { from: { opacity: 0 }, to: { opacity: 1 } },
+};
 
 /** The active scheme as CSS custom properties (`--fs-…`), set on :root by the app. */
 export function cssVariables(scheme: ColorScheme): Record<string, string> {

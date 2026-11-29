@@ -12,7 +12,14 @@ declare module '@mui/material/styles' {
   }
 }
 
-const transition = ['background-color', 'border-color', 'color', 'box-shadow', 'opacity']
+const transition = [
+  'background-color',
+  'border-color',
+  'color',
+  'box-shadow',
+  'opacity',
+  'transform',
+]
   .map((p) => `${p} ${motion.fast} ${motion.easeOut}`)
   .join(', ');
 
@@ -21,8 +28,38 @@ export function isDarkTheme(theme: AppSettings['theme'], prefersDark: boolean): 
   return theme === 'dark' || (theme === 'system' && prefersDark);
 }
 
-/** The MUI theme for the light or dark scheme, generated from the design tokens. */
-export function buildAppTheme(settings: Pick<AppSettings, 'theme'>, prefersDark: boolean): Theme {
+/** A pressed button sinks a little; not under reduced motion, where nothing moves. */
+const press = (reducedMotion: boolean) =>
+  reducedMotion
+    ? {}
+    : { '&:active:not(.Mui-disabled)': { transform: `scale(${motion.pressScale})` } };
+
+/**
+ * MUI's own transitions (dialogs, menus, tabs, tooltips) are timed in script,
+ * so the stylesheet can't stop them: under reduced motion they take no time.
+ */
+const noMotion = {
+  create: () => 'none',
+  duration: {
+    shortest: 0,
+    shorter: 0,
+    short: 0,
+    standard: 0,
+    complex: 0,
+    enteringScreen: 0,
+    leavingScreen: 0,
+  },
+};
+
+/**
+ * The MUI theme for the light or dark scheme, generated from the design tokens.
+ * `reducedMotion` follows the system's "Animation effects" setting.
+ */
+export function buildAppTheme(
+  settings: Pick<AppSettings, 'theme'>,
+  prefersDark: boolean,
+  reducedMotion = false,
+): Theme {
   const s = colorScheme(isDarkTheme(settings.theme, prefersDark));
 
   return createTheme({
@@ -56,6 +93,7 @@ export function buildAppTheme(settings: Pick<AppSettings, 'theme'>, prefersDark:
         easeIn: motion.easeOut,
         sharp: motion.easeOut,
       },
+      ...(reducedMotion && noMotion),
     },
     components: {
       MuiButtonBase: { defaultProps: { disableRipple: true } },
@@ -67,6 +105,7 @@ export function buildAppTheme(settings: Pick<AppSettings, 'theme'>, prefersDark:
             borderRadius: radius.md,
             fontWeight: 600,
             transition,
+            ...press(reducedMotion),
           },
           // Primary actions are pills; text and outlined buttons stay quiet rectangles.
           contained: { borderRadius: radius.pill, paddingInline: 22 },
@@ -95,6 +134,7 @@ export function buildAppTheme(settings: Pick<AppSettings, 'theme'>, prefersDark:
             borderRadius: radius.md,
             transition,
             '&:hover': { backgroundColor: s.overlay.hover },
+            ...press(reducedMotion),
           },
         },
       },
