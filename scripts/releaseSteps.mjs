@@ -30,11 +30,10 @@ export function preflightProblems(repo) {
   if (repo.status.trim() !== '') {
     problems.push('The working tree has changes. Commit or stash them first.');
   }
-  if (repo.branch !== 'main') {
-    problems.push(`Releases are cut from main, not ${repo.branch}.`);
-  }
+  // Any checkout exactly at origin/main will do (main itself, or a worktree): the
+  // version commit is pushed to main from it
   if (repo.head !== repo.originMain) {
-    problems.push('main is not the same as origin/main. Pull or push first.');
+    problems.push('This checkout is not at origin/main. Pull, or check out origin/main, first.');
   }
   if (!repo.ghSignedIn) {
     problems.push('The GitHub CLI is not signed in. Run `gh auth login` (or set GH_TOKEN).');
