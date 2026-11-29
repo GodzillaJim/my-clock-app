@@ -65,6 +65,9 @@ class NotificationService {
         await window.electronAPI.sessionNotification({
           title: notification.title,
           body: notification.body,
+          // Buttons that send timer commands back, and whether it waits for an answer
+          actions: notification.actions,
+          sticky: notification.sticky,
         });
         return;
       }
@@ -113,7 +116,7 @@ class NotificationService {
     style.textContent = `
       .visual-notification {
         position: fixed;
-        top: 20px;
+        top: calc(var(--fs-titlebar-height, 0px) + 20px);
         right: 20px;
         max-width: 300px;
         padding: 16px;
