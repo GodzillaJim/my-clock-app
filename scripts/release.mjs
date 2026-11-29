@@ -2,6 +2,7 @@
 //
 //   npm run release                         next version from the commits since the last release
 //   npm run release -- --release-as minor   or patch, major, or an exact version like 1.0.0
+//   npm run release -- --skip-changelog     use the CHANGELOG.md section already written for it
 //   npm run release -- --dry-run            everything except the version bump, push and upload
 //   npm run release -- --dry-run --skip-checks   just the build, to try the packaging
 //
@@ -33,6 +34,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const skipChecks = args.includes('--skip-checks');
+const skipChangelog = args.includes('--skip-changelog');
 const releaseAsIndex = args.indexOf('--release-as');
 const releaseAs = releaseAsIndex === -1 ? null : args[releaseAsIndex + 1];
 
@@ -80,7 +82,10 @@ function capture(command, commandArgs) {
 
 const git = (...gitArgs) => capture('git', gitArgs) ?? '';
 const npx = (...npxArgs) => run('npx', npxArgs);
-const bumpArgs = releaseAs ? ['--release-as', releaseAs] : [];
+const bumpArgs = [
+  ...(releaseAs ? ['--release-as', releaseAs] : []),
+  ...(skipChangelog ? ['--skip.changelog'] : []),
+];
 
 // 1. Is the repository ready?
 step('Checking the repository');
@@ -119,6 +124,10 @@ const before = git('rev-parse', 'HEAD');
 let tagged = null;
 let pushed = null;
 try {
+  if (skipChangelog && !dryRun) {
+    const written = releaseNotes(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), next.to);
+    if (!written) throw new Error(`--skip-changelog: CHANGELOG.md has no section for ${next.to}.`);
+  }
   if (!dryRun) {
     step(`Bumping the version to ${next.to}`);
     npx('commit-and-tag-version', ...bumpArgs);

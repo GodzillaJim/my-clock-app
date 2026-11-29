@@ -51,6 +51,7 @@ the `gh release create` command that finishes the job.
 | Command                                      | What it does                                                   |
 | -------------------------------------------- | -------------------------------------------------------------- |
 | `npm run release -- --release-as minor`      | Choose the bump (`patch`, `minor`, `major`) or `1.0.0` exactly |
+| `npm run release -- --skip-changelog`        | Keep the `CHANGELOG.md` section you wrote for this version     |
 | `npm run release -- --dry-run`               | Every step except bumping, pushing and publishing              |
 | `npm run release -- --dry-run --skip-checks` | Only the build, to try a packaging change in a minute or two   |
 
