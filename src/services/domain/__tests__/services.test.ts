@@ -198,4 +198,25 @@ describe('challenges', () => {
     await services.challenges.remove(created.id);
     expect(await services.challenges.list()).toEqual([]);
   });
+
+  it('tells listeners about every change until they stop listening', async () => {
+    const listener = vi.fn();
+    const stop = services.challenges.onChange(listener);
+    const created = await services.challenges.create({
+      name: 'Walk',
+      startDate: TODAY,
+      endDate: TODAY,
+      durationDays: 1,
+      status: ChallengeStatus.ACTIVE,
+      days: createChallengeDays(TODAY, TODAY),
+    });
+    await services.challenges.markDay(created.id, TODAY, ChallengeDayStatus.COMPLETED);
+    // Nothing to mark: no change to tell
+    await services.challenges.markDay(created.id, '2027-01-01', ChallengeDayStatus.FAILED);
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    stop();
+    await services.challenges.remove(created.id);
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
 });

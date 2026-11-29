@@ -31,9 +31,9 @@ export const ChallengeCard: React.FC<ChallengeCardProps> = ({
         borderTop: (t) => `1px solid ${t.tokens.line.subtle}`,
       }}
     >
+      {/* Named by what it shows (name, description, progress), so the spoken name matches the screen */}
       <ButtonBase
         onClick={onClick}
-        aria-label={`${challenge.name}. ${challengeProgressLine(challenge, localDate())}`}
         sx={{
           display: 'block',
           width: '100%',

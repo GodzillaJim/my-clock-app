@@ -12,6 +12,7 @@ import { formatSpan, todaySummary } from '@/features/stats/historyCopy';
 import { useFocusTimerContext } from '@/features/timer/FocusTimerContext';
 import { services } from '@/services/domain';
 import { createLogger } from '@/services/logger';
+import { TodayChallenges } from './TodayChallenges';
 
 const log = createLogger('TodayPanel');
 
@@ -130,6 +131,8 @@ export const TodayPanel: React.FC<TodayPanelProps> = ({ settings, showSessions =
               </Box>
             ))}
           </Box>
+
+          <TodayChallenges />
 
           {showSessions && (
             <Box sx={{ mt: 3 }}>
