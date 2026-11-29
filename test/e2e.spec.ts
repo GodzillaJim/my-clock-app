@@ -133,6 +133,7 @@ if (process.platform === 'linux') {
           'sessionNotification',
           'takeLaunchCommand',
           'timerStatus',
+          'updates',
         ],
       });
     });

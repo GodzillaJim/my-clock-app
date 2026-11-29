@@ -7,6 +7,7 @@ import type {
   InvokeChannel,
   InvokeResult,
   KvValues,
+  UpdateStatus,
 } from '../ipc/contract';
 
 // Only named, purpose-built functions from the IPC contract are exposed; the
@@ -36,6 +37,23 @@ const api: ElectronAPI = {
   takeLaunchCommand: invoke('app:takeLaunchCommand'),
   sessionNotification: invoke('session-notification'),
   reportProblem: invoke('app:reportProblem'),
+
+  updates: {
+    getStatus: invoke('update:getStatus'),
+    check: invoke('update:check'),
+    install: invoke('update:install'),
+    onStatus: (callback) => {
+      const listener = (_event: unknown, status: unknown) => {
+        if (status && typeof status === 'object' && 'state' in status) {
+          callback(status as UpdateStatus);
+        }
+      };
+      ipcRenderer.on('update-status', listener);
+      return () => {
+        ipcRenderer.removeListener('update-status', listener);
+      };
+    },
+  },
 
   data: {
     export: invoke('data:export'),

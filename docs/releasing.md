@@ -60,6 +60,32 @@ A dry run reports what would stop a release instead of stopping, and builds the 
 Before 1.0, commit-and-tag-version counts a `feat` as a patch (0.1.0 → 0.1.1). To ship features as
 a minor version, pass `--release-as minor`.
 
+## How installed copies update
+
+The installed app (not the portable `.exe`, and not `npm run dev`) checks the newest GitHub Release
+30 seconds after launch and every 6 hours. When `latest.yml` there has a higher version, the app
+downloads the installer in the background, using the blockmap to fetch only the changed blocks. It
+installs when the app quits. Between sessions the app offers _Restart now_. Settings → Data shows
+the version and has _Check for updates_. Code: `electron/main/updates.ts`.
+
+A release is only offered once it's published. A draft or a missing `latest.yml` means nothing is
+offered, so publish through `npm run release`, which uploads all four files.
+
+### Checking an update end to end
+
+Do this once with the first two releases, and again after changing anything in `updates.ts` or
+`electron-builder.json`:
+
+1. Install version N from its GitHub Release (`FocusSessions-Setup-N.exe`). Start a session and let
+   it finish, so there is data to keep.
+2. Release N+1 with `npm run release`.
+3. In the installed N, open Settings → Data → _Check for updates_. It should show the download,
+   then "N+1 is ready".
+4. Click _Restart now_ (or quit from the tray). The app should start again as N+1. Settings shows
+   the new version, and History still has the session from step 1.
+5. `%APPDATA%\Focus Sessions\logs\main.log` has the updater's lines (scopes `updates` and `updater`)
+   if anything went wrong.
+
 ## Not signed yet
 
 The installers are not code-signed, so Windows SmartScreen warns on first run (_More info →

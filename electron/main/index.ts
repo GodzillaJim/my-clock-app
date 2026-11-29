@@ -45,6 +45,13 @@ import {
 } from './sessionControls';
 import { glyphBitmap } from './glyphs';
 import {
+  createUpdateController,
+  unsupportedReason,
+  type UpdateController,
+  type Updater,
+} from './updates';
+import type { UpdateStatus } from '../ipc/contract';
+import {
   IDLE_STATUS,
   type TimerCommand,
   type TimerStatus,
@@ -153,6 +160,7 @@ app.whenReady().then(() => {
 
   createWindow();
   setUpJumpList();
+  void setUpUpdates();
 });
 
 let win: BrowserWindow | null = null;
@@ -291,8 +299,9 @@ function applyTimerStatus() {
  * running, this one starts with it (`launchCommand`).
  */
 function setUpJumpList() {
-  // Tests share the real app's taskbar identity; they must not replace its jump list
-  if (process.platform !== 'win32' || process.env.NODE_ENV === 'test') return;
+  // Tests and throwaway profiles share the real app's taskbar identity; leave its jump list alone
+  if (process.platform !== 'win32') return;
+  if (process.env.NODE_ENV === 'test' || process.env.FOCUS_USER_DATA_DIR) return;
   // Unpackaged, electron.exe needs the app's folder before the flag
   const baseArgs = process.defaultApp ? [process.env.APP_ROOT!] : [];
   app.setUserTasks(jumpListTasks(process.execPath, baseArgs));
@@ -513,6 +522,51 @@ handle('app:reportProblem', async () => {
     }),
   );
 });
+
+let updates: UpdateController | null = null;
+
+const updateStatus = (): UpdateStatus => ({
+  currentVersion: app.getVersion(),
+  state: updates?.state() ?? { status: 'idle' },
+});
+
+/**
+ * Checks GitHub Releases for a newer version and downloads it in the
+ * background; it installs when the app quits, or sooner from the app's
+ * prompt (never during a session). Run from source or as the portable .exe,
+ * the app doesn't update itself.
+ */
+async function setUpUpdates() {
+  const reason = unsupportedReason({
+    isPackaged: app.isPackaged,
+    portableFile: process.env.PORTABLE_EXECUTABLE_FILE,
+    nodeEnv: process.env.NODE_ENV,
+  });
+  let updater: Updater | null = null;
+  if (!reason) {
+    try {
+      // Loaded only in the installed app, after the window is up
+      const { autoUpdater } = (await import('electron-updater')).default;
+      autoUpdater.logger = createLogger('updater');
+      updater = autoUpdater as unknown as Updater;
+    } catch (error) {
+      log.error('Failed to load the updater:', error);
+    }
+  }
+  updates = createUpdateController({
+    updater,
+    reason,
+    onChange: () => {
+      if (win && !win.isDestroyed()) win.webContents.send('update-status', updateStatus());
+    },
+    inSession: () => timerStatus.phase === 'running' || timerStatus.phase === 'paused',
+    log: createLogger('updates'),
+  });
+}
+
+handle('update:getStatus', updateStatus);
+handle('update:check', () => updates?.check(true));
+handle('update:install', () => updates?.install() ?? false);
 
 /** The notification on screen, kept so its button and click events still arrive. */
 let shownNotification: Notification | null = null;

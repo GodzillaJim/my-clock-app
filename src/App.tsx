@@ -24,6 +24,8 @@ import { services } from '@/services/domain';
 import { notificationService } from './services/notificationService';
 import { useRecovery } from './features/timer/hooks/useRecovery';
 import { RecoveryBanner } from './components/timer/RecoveryBanner';
+import { UpdateNotice } from './components/UpdateNotice';
+import { useUpdateStatus } from './features/updates/useUpdateStatus';
 import { useFocusTimerContext } from './features/timer/FocusTimerContext';
 import { isTimerSpace } from './features/timer/isTimerSpace';
 import type { TimerCommand } from './features/timer/commands';
@@ -74,6 +76,7 @@ const App: React.FC = () => {
   const [stopwatchRunning, setStopwatchRunning] = useState(false);
   const { recoveryInfo, dismiss: dismissRecovery, resume: resumeRecovery } = useRecovery();
   const timer = useFocusTimerContext();
+  const updateStatus = useUpdateStatus();
 
   // Latest values for the listeners registered once on mount
   const latest = useRef({ settings, currentTool, historyOpen, shortcutsOpen, welcoming });
@@ -279,6 +282,8 @@ const App: React.FC = () => {
             onResume={handleResume}
           />
         )}
+        {/* A downloaded update, offered between sessions */}
+        {showLayout && <UpdateNotice status={updateStatus} inSession={timer.hasSession} />}
 
         <Suspense fallback={null}>
           {welcoming && <WelcomeScreen settings={settings} onDone={finishWelcome} />}
