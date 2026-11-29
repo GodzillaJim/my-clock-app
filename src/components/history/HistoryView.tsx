@@ -89,7 +89,7 @@ const synthesizePlanFromSessions = (date: string, history: DailyHistory | null):
 
 /** Placeholder in the shape of the page while the history loads. */
 const HistorySkeleton: React.FC = () => (
-  <Box aria-busy="true" aria-label="Loading your history">
+  <Box role="status" aria-busy="true" aria-label="Loading your history">
     <Skeleton variant="text" sx={{ fontSize: '1.375rem', maxWidth: 560 }} />
     <Skeleton variant="rounded" height={150} sx={{ mt: 5, maxWidth: 260 }} />
     <Box

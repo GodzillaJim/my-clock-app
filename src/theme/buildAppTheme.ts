@@ -35,6 +35,13 @@ const press = (reducedMotion: boolean) =>
     : { '&:active:not(.Mui-disabled)': { transform: `scale(${motion.pressScale})` } };
 
 /**
+ * Windows contrast themes (forced colours) replace every colour with a system
+ * one and drop backgrounds, so whatever a fill or shadow showed needs a border
+ * or the system highlight instead. The keywords are CSS system colours.
+ */
+const forcedColors = '@media (forced-colors: active)';
+
+/**
  * MUI's own transitions (dialogs, menus, tabs, tooltips) are timed in script,
  * so the stylesheet can't stop them: under reduced motion they take no time.
  */
@@ -108,7 +115,12 @@ export function buildAppTheme(
             ...press(reducedMotion),
           },
           // Primary actions are pills; text and outlined buttons stay quiet rectangles.
-          contained: { borderRadius: radius.pill, paddingInline: 22 },
+          contained: {
+            borderRadius: radius.pill,
+            paddingInline: 22,
+            // Its fill is gone in a contrast theme; a border keeps it a button
+            [forcedColors]: { border: '1px solid' },
+          },
           outlined: {
             borderColor: s.outlinedButton.border,
             '&:hover': {
@@ -151,6 +163,11 @@ export function buildAppTheme(
               color: s.text.primary,
               backgroundColor: s.surface.card,
               '&:hover': { backgroundColor: s.surface.card },
+              [forcedColors]: {
+                forcedColorAdjust: 'none',
+                backgroundColor: 'Highlight',
+                color: 'HighlightText',
+              },
             },
           },
         },
@@ -215,7 +232,14 @@ export function buildAppTheme(
           },
         },
       },
-      MuiTabs: { styleOverrides: { indicator: { backgroundColor: s.primary.main } } },
+      MuiTabs: {
+        styleOverrides: {
+          indicator: {
+            backgroundColor: s.primary.main,
+            [forcedColors]: { forcedColorAdjust: 'none', backgroundColor: 'Highlight' },
+          },
+        },
+      },
       MuiTab: {
         styleOverrides: {
           root: {

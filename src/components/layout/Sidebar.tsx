@@ -88,6 +88,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     color: 'primary.main',
                     backgroundColor: (t) => t.tokens.surface.card,
                     boxShadow: (t) => `0 0 0 1px ${t.tokens.line.default}`,
+                    // Contrast themes drop the fill and shadow: a border marks the tool instead
+                    '@media (forced-colors: active)': { border: '2px solid' },
                     '&:hover': { backgroundColor: (t) => t.tokens.surface.card },
                   }),
                 }}

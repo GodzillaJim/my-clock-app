@@ -81,7 +81,7 @@ describe('FocusTimerProvider', () => {
   it('keeps a running session when the view that shows it unmounts', () => {
     const Probe = () => {
       const { phase, remainingSeconds } = useFocusTimerContext();
-      return <span>{`${phase}:${remainingSeconds}`}</span>;
+      return <span data-testid="probe">{`${phase}:${remainingSeconds}`}</span>;
     };
     const Starter = () => {
       const { startOrResume } = useFocusTimerContext();
@@ -104,7 +104,9 @@ describe('FocusTimerProvider', () => {
         <Probe />
       </FocusTimerProvider>,
     );
-    expect(container.textContent).toBe('running:50');
+    expect(container.querySelector('[data-testid="probe"]')!.textContent).toBe('running:50');
+    // ...and the app's live region still says what is running
+    expect(container.querySelector('[role="status"]')!.textContent).toBe('Focus.');
   });
 
   it('must be used inside the provider', () => {

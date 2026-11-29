@@ -101,7 +101,7 @@ export const NotificationSection: React.FC<NotificationSectionProps> = ({
               size="small"
               disabled={soundsOff}
               sx={{ minWidth: 180 }}
-              inputProps={{ 'aria-labelledby': labelId }}
+              labelId={labelId}
             >
               {SOUND_OPTIONS.sessionComplete.map((o) => (
                 <MenuItem key={o.value} value={o.value}>
@@ -122,7 +122,7 @@ export const NotificationSection: React.FC<NotificationSectionProps> = ({
               size="small"
               disabled={soundsOff}
               sx={{ minWidth: 180 }}
-              inputProps={{ 'aria-labelledby': labelId }}
+              labelId={labelId}
             >
               {SOUND_OPTIONS.breakComplete.map((o) => (
                 <MenuItem key={o.value} value={o.value}>

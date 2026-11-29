@@ -39,7 +39,7 @@ export const AppearanceSection: React.FC<SettingsSectionProps> = ({ settings, on
             onChange={(e) => onChange('layout', e.target.value as AppSettings['layout'])}
             size="small"
             sx={{ minWidth: 280 }}
-            inputProps={{ 'aria-labelledby': labelId }}
+            labelId={labelId}
           >
             {LAYOUTS.map(({ value, name, description }) => (
               <MenuItem key={value} value={value}>

@@ -1,6 +1,20 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { useFocusTimer } from './hooks/useFocusTimer';
 import type { PlanSettings } from './engine/plan';
+import { timerAnnouncement } from './announce';
+
+/** Off screen but read out: the timer's live region (see `timerAnnouncement`). */
+const offScreen: React.CSSProperties = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  margin: -1,
+  padding: 0,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+};
 
 type FocusTimer = ReturnType<typeof useFocusTimer>;
 
@@ -57,7 +71,16 @@ export const FocusTimerProvider: React.FC<{
     [timer, plannedMinutes, startOrResume, toggle],
   );
 
-  return <FocusTimerContext.Provider value={value}>{children}</FocusTimerContext.Provider>;
+  // One live region for the whole app, so a change is announced whichever view is showing,
+  // even when the view itself changes (a finished session replaces the timer)
+  return (
+    <FocusTimerContext.Provider value={value}>
+      {children}
+      <div role="status" aria-live="polite" style={offScreen} data-testid="timer-announcement">
+        {timerAnnouncement(timer)}
+      </div>
+    </FocusTimerContext.Provider>
+  );
 };
 
 export function useFocusTimerContext(): FocusTimerContextValue {

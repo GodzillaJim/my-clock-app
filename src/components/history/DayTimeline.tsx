@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Box, Typography, Button, Tooltip, useTheme, alpha } from '@mui/material';
+import { VisuallyHidden } from '../VisuallyHidden';
 import { PlayArrow } from '@mui/icons-material';
 import {
   SessionPlan,
@@ -121,7 +122,10 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
 
       {blocks.length > 0 && (
         <Box sx={{ mb: 2 }}>
+          {/* A list of the day's sessions, drawn as blocks along the day; each says what it was */}
           <Box
+            role="list"
+            aria-label="Sessions through the day"
             sx={{
               position: 'relative',
               height: 48,
@@ -135,15 +139,14 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
               const left = ((b.start - axisStart) / span) * 100;
               const width = Math.max(((b.end - b.start) / span) * 100, 0.8);
               const isBreak = b.kind === 'break';
+              const label = `${KIND_LABEL[b.kind]}, ${at(b.start)} to ${at(b.end)} (${formatSpan(
+                Math.round((b.end - b.start) / 1000),
+              )})`;
               return (
-                <Tooltip
-                  key={b.key}
-                  disableInteractive
-                  title={`${KIND_LABEL[b.kind]}, ${at(b.start)} to ${at(b.end)} (${formatSpan(
-                    Math.round((b.end - b.start) / 1000),
-                  )})`}
-                >
+                // describeChild: the tooltip adds no name of its own; the hidden text is the name
+                <Tooltip key={b.key} disableInteractive describeChild title={label}>
                   <Box
+                    role="listitem"
                     sx={{
                       position: 'absolute',
                       left: `${left}%`,
@@ -153,7 +156,9 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
                       borderRadius: '4px',
                       backgroundColor: color[b.kind],
                     }}
-                  />
+                  >
+                    <VisuallyHidden>{label}</VisuallyHidden>
+                  </Box>
                 </Tooltip>
               );
             })}
