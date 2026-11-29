@@ -1,4 +1,5 @@
 import React from 'react';
+import { fullHeight } from '@/theme/tokens';
 import { Box, IconButton, Tooltip } from '@mui/material';
 import {
   Timer as TimerIcon,
@@ -63,7 +64,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       aria-label="Tools"
       sx={{
         width: 68,
-        minHeight: '100vh',
+        minHeight: fullHeight,
         backgroundColor: (t) => t.tokens.surface.panel,
         borderRight: (t) => `1px solid ${t.tokens.line.default}`,
         display: 'flex',

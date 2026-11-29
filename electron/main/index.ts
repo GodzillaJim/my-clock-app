@@ -44,6 +44,7 @@ import {
   type Glyph,
 } from './sessionControls';
 import { glyphBitmap } from './glyphs';
+import { chromeColors, savedThemeSource, titleBarOverlay } from './windowChrome';
 import {
   createUpdateController,
   unsupportedReason,
@@ -158,6 +159,8 @@ app.whenReady().then(() => {
     isAllowedPermission(permission),
   );
 
+  // No File / Edit / View menu: the app has its own controls, and it would offer developer tools
+  Menu.setApplicationMenu(null);
   createWindow();
   setUpJumpList();
   void setUpUpdates();
@@ -339,6 +342,13 @@ function setupGlobalShortcuts() {
 }
 
 async function createWindow() {
+  // Windows draws its own parts of the app (the window buttons, context menus) in the app's theme
+  try {
+    nativeTheme.themeSource = savedThemeSource(getDatabase());
+  } catch (error) {
+    log.warn('Could not read the theme setting:', error);
+  }
+  const chrome = chromeColors(nativeTheme.shouldUseDarkColors);
   win = new BrowserWindow({
     title: windowTitle(IDLE_STATUS),
     width: 1000,
@@ -347,6 +357,10 @@ async function createWindow() {
     minHeight: 500,
     icon: createAppIcon(),
     show: false,
+    // The app draws the title strip; Windows keeps its buttons, in the app's colours
+    titleBarStyle: 'hidden',
+    titleBarOverlay: titleBarOverlay(chrome),
+    backgroundColor: chrome.color,
     webPreferences: {
       preload,
       nodeIntegration: false,
@@ -497,6 +511,14 @@ app.on('activate', () => {
   } else {
     createWindow();
   }
+});
+
+// The title strip's colours, and the theme for what Windows draws, as the app's theme changes
+handle('window:setChrome', ({ theme, color, symbolColor }) => {
+  nativeTheme.themeSource = theme;
+  if (!win || win.isDestroyed()) return;
+  win.setTitleBarOverlay(titleBarOverlay({ color, symbolColor }));
+  win.setBackgroundColor(color);
 });
 
 // The renderer owns the timer and reports each change

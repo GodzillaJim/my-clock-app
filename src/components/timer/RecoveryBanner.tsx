@@ -4,7 +4,7 @@ import { PlayArrow } from '@mui/icons-material';
 import { RecoveryInfo } from '@/features/timer/hooks/useRecovery';
 import { SessionType } from '@/features/timer/types';
 import { formatSpan } from '@/features/stats/historyCopy';
-import { radius } from '@/theme/tokens';
+import { belowTitleBar, radius } from '@/theme/tokens';
 
 interface RecoveryBannerProps {
   recovery: RecoveryInfo;
@@ -43,7 +43,7 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
         // Floats over the layout instead of pushing it down; below dialogs and toasts
         position: 'fixed',
         zIndex: (t) => t.zIndex.appBar,
-        top: 16,
+        top: belowTitleBar(16),
         left: '50%',
         transform: 'translateX(-50%)',
         width: 'calc(100% - 32px)',

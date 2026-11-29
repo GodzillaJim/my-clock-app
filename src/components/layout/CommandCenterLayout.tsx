@@ -1,4 +1,5 @@
 import React from 'react';
+import { fullHeight } from '@/theme/tokens';
 import { Box, IconButton, Tooltip } from '@mui/material';
 import { History, Settings } from '@mui/icons-material';
 import { AppSettings } from '@/features/timer/types';
@@ -23,7 +24,7 @@ export const CommandCenterLayout: React.FC<CommandCenterLayoutProps> = ({
 }) => (
   <Box
     sx={{
-      minHeight: '100vh',
+      minHeight: fullHeight,
       display: 'grid',
       gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 380px' },
     }}

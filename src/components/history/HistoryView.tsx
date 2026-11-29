@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Button, IconButton, Skeleton, Tooltip, Typography, useTheme } from '@mui/material';
-import { motion } from '@/theme/tokens';
+import { belowTitleBar, motion } from '@/theme/tokens';
 import { ArrowBack } from '@mui/icons-material';
 import {
   LifetimeStats,
@@ -155,6 +155,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ settings, onClose, onR
       sx={{
         position: 'fixed',
         inset: 0,
+        top: belowTitleBar(),
         zIndex: theme.zIndex.modal,
         backgroundColor: 'background.default',
         overflowY: 'auto',

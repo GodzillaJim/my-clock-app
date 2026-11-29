@@ -34,6 +34,7 @@ const api: ElectronAPI = {
 
   // Window and tray
   timerStatus: invoke('timer:status'),
+  setWindowChrome: invoke('window:setChrome'),
   takeLaunchCommand: invoke('app:takeLaunchCommand'),
   sessionNotification: invoke('session-notification'),
   reportProblem: invoke('app:reportProblem'),

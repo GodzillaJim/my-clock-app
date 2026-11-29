@@ -10,7 +10,7 @@ import {
 } from '@mui/material';
 import { History, Settings } from '@mui/icons-material';
 import { buildAppTheme } from './theme/buildAppTheme';
-import { cssVariables, motion, motionKeyframes } from './theme/tokens';
+import { cssVariables, motion, motionKeyframes, fullHeight, titleBarHeight } from './theme/tokens';
 import { ZenFocusTimer } from './components/timer/ZenFocusTimer';
 import { ZenCountdownTimer } from './components/timer/ZenCountdownTimer';
 import { ZenStopwatch } from './components/timer/ZenStopwatch';
@@ -25,6 +25,7 @@ import { notificationService } from './services/notificationService';
 import { useRecovery } from './features/timer/hooks/useRecovery';
 import { RecoveryBanner } from './components/timer/RecoveryBanner';
 import { UpdateNotice } from './components/UpdateNotice';
+import { TitleBar, useWindowControlsOverlay } from './components/TitleBar';
 import { useUpdateStatus } from './features/updates/useUpdateStatus';
 import { useFocusTimerContext } from './features/timer/FocusTimerContext';
 import { isTimerSpace } from './features/timer/isTimerSpace';
@@ -77,6 +78,8 @@ const App: React.FC = () => {
   const { recoveryInfo, dismiss: dismissRecovery, resume: resumeRecovery } = useRecovery();
   const timer = useFocusTimerContext();
   const updateStatus = useUpdateStatus();
+  // In the desktop app the window has no native title bar: the app draws a strip instead
+  const ownTitleBar = useWindowControlsOverlay();
 
   // Latest values for the listeners registered once on mount
   const latest = useRef({ settings, currentTool, historyOpen, shortcutsOpen, welcoming });
@@ -267,10 +270,21 @@ const App: React.FC = () => {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       {/* The active scheme as --fs-* variables, for CSS and DOM outside the theme */}
-      <GlobalStyles styles={{ ':root': cssVariables(theme.tokens), ...motionKeyframes }} />
+      <GlobalStyles
+        styles={{
+          ':root': {
+            ...cssVariables(theme.tokens),
+            '--fs-titlebar-height': ownTitleBar ? `${titleBarHeight}px` : '0px',
+          },
+          ...motionKeyframes,
+        }}
+      />
+      {ownTitleBar && <TitleBar theme={settings.theme} />}
       <Box
         sx={{
-          minHeight: '100vh',
+          minHeight: fullHeight,
+          // The title strip is fixed above; everything else starts below it
+          pt: 'var(--fs-titlebar-height)',
           backgroundColor: 'background.default',
         }}
       >
@@ -318,7 +332,7 @@ const App: React.FC = () => {
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    minHeight: '100vh',
+                    minHeight: fullHeight,
                     p: 4,
                     pb: 10,
                     position: 'relative',

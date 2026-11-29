@@ -202,6 +202,8 @@ export function buildAppTheme(
       },
       MuiDialog: {
         styleOverrides: {
+          // Centred below the title strip, clear of the window buttons
+          container: { paddingTop: 'var(--fs-titlebar-height, 0px)' },
           paper: {
             backgroundColor: s.surface.raised,
             border: `1px solid ${s.line.raised}`,
@@ -213,6 +215,8 @@ export function buildAppTheme(
       MuiDrawer: {
         styleOverrides: {
           paper: {
+            top: 'var(--fs-titlebar-height, 0px)',
+            height: 'calc(100% - var(--fs-titlebar-height, 0px))',
             backgroundColor: s.surface.raised,
             border: 'none',
             borderLeft: `1px solid ${s.line.default}`,
