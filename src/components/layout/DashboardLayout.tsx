@@ -7,7 +7,7 @@ import { ZenCountdownTimer } from '../timer/ZenCountdownTimer';
 import { ZenStopwatch } from '../timer/ZenStopwatch';
 import { ChallengesView } from '../challenges';
 import { AppSettings } from '@/features/timer/types';
-import { motion } from '@/theme/tokens';
+import { motion, fullHeight } from '@/theme/tokens';
 
 /** A tool fades in as it is chosen (an animation restarts when a hidden panel is shown). */
 const panel = { animation: motion.swap };
@@ -35,7 +35,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
     <Box
       sx={{
         display: 'flex',
-        minHeight: '100vh',
+        minHeight: fullHeight,
         backgroundColor: 'background.default',
       }}
     >
@@ -96,7 +96,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         sx={{
           width: 280,
           flexShrink: 0,
-          minHeight: '100vh',
+          minHeight: fullHeight,
           px: 3,
           py: 4,
           borderLeft: (t) => `1px solid ${t.tokens.line.default}`,

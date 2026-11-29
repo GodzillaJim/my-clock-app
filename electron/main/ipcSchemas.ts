@@ -143,6 +143,8 @@ const notificationAction = z.object({
   label: z.string().min(1).max(40),
 });
 
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Expected a #RRGGBB colour');
+
 const none = z.tuple([]);
 const one = <T extends z.ZodType>(schema: T) => z.tuple([schema]);
 
@@ -150,6 +152,13 @@ type ArgSchemas = { [C in InvokeChannel]: z.ZodType<InvokeArgs<C>> };
 
 export const ipcArgSchemas: ArgSchemas = {
   'timer:status': one(timerStatus),
+  'window:setChrome': one(
+    z.object({
+      theme: z.enum(['system', 'light', 'dark']),
+      color: hexColor,
+      symbolColor: hexColor,
+    }),
+  ),
   'app:takeLaunchCommand': none,
   'app:reportProblem': none,
   'update:getStatus': none,

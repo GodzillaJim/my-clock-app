@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Button, CssBaseline, ThemeProvider, Typography } from '@mui/material';
 import { createLogger } from '@/services/logger';
 import { buildAppTheme } from '@/theme/buildAppTheme';
-import { typography } from '@/theme/tokens';
+import { typography, fullHeight } from '@/theme/tokens';
 
 const log = createLogger('ErrorBoundary');
 
@@ -73,7 +73,7 @@ function CrashScreen({ error, onRetry, onReload }: CrashScreenProps) {
       <Box
         role="alert"
         sx={{
-          minHeight: '100vh',
+          minHeight: fullHeight,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',

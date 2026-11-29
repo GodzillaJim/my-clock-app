@@ -62,6 +62,8 @@ Built with Electron, React and TypeScript, with all data stored locally in SQLit
   (timer beside the session plan and today's sessions)
 - One calm style in light and dark: warm neutrals, a terracotta accent for focus and sage for
   breaks. It follows the Windows theme unless you pick one
+- The app's background runs to the top of the window, with Windows' own minimise, maximise and close
+  buttons drawn in its colours, so the title bar is light or dark with the rest of the app
 - Lives in the system tray. Closing the window keeps it running there, or quits if you prefer
 - Global shortcuts, from any app: **Ctrl+Shift+Alt+T** brings the window to the front,
   **Ctrl+Shift+Alt+S** starts (or resumes) a focus session

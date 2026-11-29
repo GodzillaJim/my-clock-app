@@ -80,6 +80,12 @@ export interface UpdateStatus {
 
 /** Request/response channels (`ipcRenderer.invoke` → `ipcMain.handle`). */
 export interface InvokeChannels {
+  // The window's frame: Windows' buttons in the title strip's colours (#hex), and the theme
+  'window:setChrome': {
+    args: [chrome: { theme: 'system' | 'light' | 'dark'; color: string; symbolColor: string }];
+    result: void;
+  };
+
   // The timer outside the window: taskbar, tray, jump list, notifications
   'timer:status': { args: [status: TimerStatus]; result: void };
   /** The jump-list command the app was launched with, once; then null. */
@@ -169,6 +175,7 @@ export interface ElectronAPI {
   log: (...args: SendChannels['log:write']) => void;
 
   timerStatus: Invoker<'timer:status'>;
+  setWindowChrome: Invoker<'window:setChrome'>;
   takeLaunchCommand: Invoker<'app:takeLaunchCommand'>;
   sessionNotification: Invoker<'session-notification'>;
   reportProblem: Invoker<'app:reportProblem'>;

@@ -131,6 +131,7 @@ if (process.platform === 'linux') {
           'onTrayOpenSettings',
           'reportProblem',
           'sessionNotification',
+          'setWindowChrome',
           'takeLaunchCommand',
           'timerStatus',
           'updates',
@@ -330,6 +331,53 @@ if (process.platform === 'linux') {
       await command('stop');
       await timerStatus(page, 'Ready').waitFor({ timeout: 10000 });
       await expect.poll(windowTitle).toBe('Focus Sessions - Ready');
+    }, 30000);
+
+    test('draws its own title strip, with nothing clickable under the window buttons', async () => {
+      await page.getByTestId('title-bar').waitFor();
+      const layout = await page.evaluate(() => {
+        const wco = (
+          navigator as Navigator & {
+            windowControlsOverlay: { visible: boolean; getTitlebarAreaRect(): DOMRect };
+          }
+        ).windowControlsOverlay;
+        const area = wco.getTitlebarAreaRect();
+        // Windows' buttons: right of the area the app may draw in, as tall as it
+        const buttonsLeft = area.x + area.width;
+        const underButtons = [...document.querySelectorAll('button, a, input, [role="tab"]')]
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.top < area.height && r.right > buttonsLeft;
+          })
+          .map((el) => el.outerHTML.slice(0, 80));
+        return {
+          visible: wco.visible,
+          height: area.height,
+          buttonsWidth: innerWidth - buttonsLeft,
+          css: getComputedStyle(document.documentElement).getPropertyValue('--fs-titlebar-height'),
+          underButtons,
+        };
+      });
+      expect(layout).toMatchObject({ visible: true, height: 36, css: '36px', underButtons: [] });
+      expect(layout.buttonsWidth).toBeGreaterThan(0);
+      // No File / Edit / View menu
+      expect(await electronApp.evaluate(({ Menu }) => Menu.getApplicationMenu())).toBeNull();
+    });
+
+    test('Windows draws its parts in the app’s theme', async () => {
+      const themeSource = () => electronApp.evaluate(({ nativeTheme }) => nativeTheme.themeSource);
+      const pickTheme = async (name: string) => {
+        await page.keyboard.press('Control+s');
+        await page.getByRole('tab', { name: 'Appearance' }).click();
+        await page.getByRole('button', { name, exact: true }).click();
+        await page.getByRole('button', { name: 'Save changes' }).click();
+        await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      };
+      expect(await themeSource()).toBe('system');
+      await pickTheme('Dark');
+      await expect.poll(themeSource).toBe('dark');
+      await pickTheme('Match Windows');
+      await expect.poll(themeSource).toBe('system');
     }, 30000);
 
     test('a jump-list task reaches the running app', async () => {

@@ -69,6 +69,11 @@ describe('IPC argument schemas', () => {
       minutesLeft: 15,
     };
     expect(valid('timer:status', [status])).toBe(true);
+    const chrome = { theme: 'dark', color: '#151210', symbolColor: '#F2EDE8' };
+    expect(valid('window:setChrome', [chrome])).toBe(true);
+    // Colours reach Windows as given, so only plain #RRGGBB
+    expect(valid('window:setChrome', [{ ...chrome, color: 'url(evil)' }])).toBe(false);
+    expect(valid('window:setChrome', [{ ...chrome, theme: 'neon' }])).toBe(false);
     expect(valid('timer:status', [{ ...status, phase: 'exploded' }])).toBe(false);
     expect(valid('timer:status', [{ ...status, progress: 2 }])).toBe(false);
 

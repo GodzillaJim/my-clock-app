@@ -240,6 +240,19 @@ export const typography = {
 
 export const radius = { sm: 8, md: 12, lg: 16, pill: 999, round: '50%' } as const;
 
+/**
+ * The window's title strip (TitleBar.tsx): the app draws it, Windows draws the
+ * minimise, maximise and close buttons over its right end. The main process
+ * sizes those buttons with the same height.
+ */
+export const titleBarHeight = 36;
+
+/** Below the title strip: what `100vh` was before the app drew its own. */
+export const fullHeight = 'calc(100vh - var(--fs-titlebar-height, 0px))';
+
+/** The top of the area below the title strip, plus `gap` px, for fixed-position layers. */
+export const belowTitleBar = (gap = 0) => `calc(var(--fs-titlebar-height, 0px) + ${gap}px)`;
+
 const easeOut = 'cubic-bezier(0.25, 1, 0.5, 1)';
 
 export const motion = {

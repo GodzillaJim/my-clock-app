@@ -15,7 +15,7 @@ The target is **WCAG 2.1 level AA**, in the light and dark schemes and in all th
 ## Checked by hand (#63)
 
 - **Text at 200%** (1.4.4, 1.4.10): at zoom 2 the timer and Settings stay readable and scroll in one direction only.
-- **Windows contrast themes** (forced colours): selection must not rely on a fill. The selected tab and toggle use the system highlight, primary buttons get a border, and the Dashboard's current tool is outlined.
+- **Windows contrast themes** (forced colours): selection must not rely on a fill. The selected tab and toggle use the system highlight, primary buttons get a border, and the Dashboard's current tool is outlined. The window buttons take the title strip's computed colours, which are the contrast theme's system colours.
 - **Keyboard**: every control is reachable with Tab. Composite widgets move with the arrow keys and are one tab stop each: the Zen tools, the History heatmap and the challenge calendar. Esc closes the top layer.
 
 ## Known gaps

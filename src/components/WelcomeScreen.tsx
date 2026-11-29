@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Box, Button, FormControlLabel, Radio, RadioGroup, Typography } from '@mui/material';
 import type { AppSettings } from '@/features/timer/types';
 import { LAYOUTS } from '@/features/layouts';
-import { motion, typography } from '@/theme/tokens';
+import { motion, typography, fullHeight } from '@/theme/tokens';
 import { Key } from './Key';
 
 interface WelcomeScreenProps {
@@ -53,7 +53,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ settings, onDone }
       component="main"
       aria-labelledby="welcome-heading"
       sx={{
-        minHeight: '100vh',
+        minHeight: fullHeight,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
