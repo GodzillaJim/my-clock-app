@@ -14,7 +14,8 @@ Built with Electron, React and TypeScript, with all data stored locally in SQLit
 **Focus runs**
 
 - Choose a total length (quick presets, configurable) and start; the run is split into focus and break
-  segments using your focus/break durations
+  segments using your focus/break durations. Blocks run back to back, or wait for you to start each
+  one (_Pause between blocks_)
 - Pause, resume, skip to the next segment, or stop; the timer shows when the current segment and the whole
   run will end
 - Synthesized notification sounds with in-settings preview, optional tick during the last 10 seconds,
@@ -45,7 +46,8 @@ Built with Electron, React and TypeScript, with all data stored locally in SQLit
   (timer beside the session plan and today's sessions)
 - One calm style in light and dark: warm neutrals, a terracotta accent for focus and sage for
   breaks. It follows the Windows theme unless you pick one
-- Lives in the system tray, whose _Start Focus Session_ item starts (or resumes) the timer
+- Lives in the system tray, whose _Start Focus Session_ item starts (or resumes) the timer. Closing the
+  window keeps it running there, or quits if you prefer
 - Global shortcuts, from any app: **Ctrl+Shift+Alt+T** brings the window to the front,
   **Ctrl+Shift+Alt+S** starts (or resumes) a focus session
 - In-app shortcuts: **Space** starts, pauses and resumes the focus timer, **Ctrl+1–4** switch tool,

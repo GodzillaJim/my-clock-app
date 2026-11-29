@@ -32,7 +32,7 @@ interface ZenFocusTimerProps {
 export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({ settings, onRunningStateChange }) => {
   const timer = useFocusTimerContext();
   const { plannedMinutes, setPlannedMinutes } = timer;
-  const { isRunning, isPaused, isComplete, isBreak, hasSession, actions } = timer;
+  const { isRunning, isPaused, isWaiting, isComplete, isBreak, hasSession, actions } = timer;
 
   useEffect(() => {
     onRunningStateChange?.(isRunning);
@@ -66,7 +66,20 @@ export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({ settings, onRunnin
     );
   }
 
-  const status = isPaused ? 'Paused' : isRunning ? (isBreak ? 'Break' : 'Focus') : 'Ready';
+  // Waiting: the last block ended and the next one starts when the user says so
+  const status = isWaiting
+    ? isBreak
+      ? 'Break next'
+      : 'Focus next'
+    : isPaused
+      ? 'Paused'
+      : isRunning
+        ? isBreak
+          ? 'Break'
+          : 'Focus'
+        : 'Ready';
+  const showEnd = settings.showSessionEndTime && !isWaiting;
+  const skipLabel = isWaiting && isBreak ? 'Skip the break' : 'Skip to next';
   const accent = isBreak ? 'secondary.main' : 'primary.main';
   const multiSegment = hasSession && timer.segmentCount > 1;
   const presets = settings.quickPresets?.length ? settings.quickPresets : [15, 25, 30, 45, 60];
@@ -127,13 +140,14 @@ export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({ settings, onRunnin
         >
           {formatClock(hasSession ? timer.remainingSeconds : plannedMinutes * 60)}
         </Typography>
-        {settings.showSessionEndTime && (
+        {/* Nothing ends while waiting for Start, so there's no end time to give */}
+        {showEnd && (
           <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>
             {multiSegment ? 'This part ends ' : 'Ends '}
             {at(hasSession ? timer.segmentEndsAt : Date.now() + plannedMinutes * 60_000)}
           </Typography>
         )}
-        {settings.showSessionEndTime && multiSegment && (
+        {showEnd && multiSegment && (
           <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.25 }}>
             Whole session ends {at(timer.planEndsAt)}
           </Typography>
@@ -150,7 +164,7 @@ export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({ settings, onRunnin
                 startIcon={<PlayArrow />}
                 onClick={actions.resume}
               >
-                Resume
+                {isWaiting ? (isBreak ? 'Start break' : 'Start focus') : 'Resume'}
               </Button>
             ) : (
               <Tooltip title="Pause (Space)">
@@ -184,10 +198,10 @@ export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({ settings, onRunnin
         secondary={
           hasSession && (
             <>
-              {isRunning && (
-                <Tooltip title="Skip to next">
+              {(isRunning || isWaiting) && (
+                <Tooltip title={skipLabel}>
                   <IconButton
-                    aria-label="Skip to next"
+                    aria-label={skipLabel}
                     onClick={actions.skip}
                     sx={{ color: 'text.secondary' }}
                   >

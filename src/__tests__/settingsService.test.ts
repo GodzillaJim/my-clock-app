@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryDb } from '@/services/db';
-import { createSettingsService } from '@/services/domain/settings';
+import { createSettingsService, migrateSettings } from '@/services/domain/settings';
 import { DEFAULT_SETTINGS, type AppState } from '@/features/timer/types';
 
 describe('settings service: the welcome', () => {
@@ -28,5 +28,30 @@ describe('settings service: the welcome', () => {
     const state = await service.load();
     expect(state.welcomed).toBe(true);
     expect(state.settings.layout).toBe('dashboard');
+  });
+});
+
+describe('migrateSettings', () => {
+  it('drops the settings that never did anything', () => {
+    const settings = migrateSettings({
+      ...DEFAULT_SETTINGS,
+      resumeStrategy: 'pause',
+      showSessionStartTime: true,
+      autoStartBreaks: true,
+      autoStartNextSession: true,
+      minimizeToSystemTray: true,
+    });
+    expect(settings).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('turns an old "minimize to tray: off" into quitting on close', () => {
+    expect(migrateSettings({ minimizeToSystemTray: false }).closeAction).toBe('quit');
+    expect(migrateSettings({ minimizeToSystemTray: false, closeAction: 'tray' }).closeAction).toBe(
+      'tray',
+    );
+  });
+
+  it('starts with blocks running back to back, as the app always behaved', () => {
+    expect(migrateSettings({ autoStartBreaks: false }).pauseBetweenBlocks).toBe(false);
   });
 });

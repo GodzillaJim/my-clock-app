@@ -59,10 +59,10 @@ export default defineConfig({
       // raises them here whenever coverage improves. Commit the bumped values.
       thresholds: {
         autoUpdate: true,
-        lines: 72.55,
-        statements: 71.81,
-        branches: 64.49,
-        functions: 71.5,
+        lines: 72.98,
+        statements: 72.25,
+        branches: 65.25,
+        functions: 72.39,
       },
     },
   },

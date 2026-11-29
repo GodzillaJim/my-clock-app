@@ -102,6 +102,20 @@ export const TimerSection: React.FC<SettingsSectionProps> = ({ settings, onChang
           )}
         </SettingRow>
         <SettingRow
+          label="Pause between blocks"
+          description="When a block or break ends, wait for you to start the next one."
+        >
+          {({ labelId, descriptionId }) => (
+            <Switch
+              checked={settings.pauseBetweenBlocks}
+              onChange={(e) => onChange('pauseBetweenBlocks', e.target.checked)}
+              slotProps={{
+                input: { 'aria-labelledby': labelId, 'aria-describedby': descriptionId },
+              }}
+            />
+          )}
+        </SettingRow>
+        <SettingRow
           label="Session lengths"
           description="The choices under the timer. Remove one, or add a length in minutes."
         >
