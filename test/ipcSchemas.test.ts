@@ -56,7 +56,33 @@ describe('IPC argument schemas', () => {
     expect(valid('db:sessions:getHistory', [50])).toBe(true);
     expect(valid('app:reportProblem', [])).toBe(true);
     expect(valid('db:kv:set', ['app_state', { version: '1.0.0' }])).toBe(true);
-    expect(valid('show-window', [])).toBe(true);
+    expect(valid('app:takeLaunchCommand', [])).toBe(true);
+  });
+
+  it('checks the timer status and notification buttons from the renderer', () => {
+    const status = {
+      phase: 'running',
+      isBreak: false,
+      isWaiting: false,
+      canSkip: true,
+      progress: 0.4,
+      minutesLeft: 15,
+    };
+    expect(valid('timer:status', [status])).toBe(true);
+    expect(valid('timer:status', [{ ...status, phase: 'exploded' }])).toBe(false);
+    expect(valid('timer:status', [{ ...status, progress: 2 }])).toBe(false);
+
+    const note = { title: 'Time for a break', body: 'Rest for 5 minutes.' };
+    const skip = { command: 'skip', label: 'Skip the break' };
+    expect(valid('session-notification', [note])).toBe(true);
+    expect(valid('session-notification', [{ ...note, actions: [skip], sticky: true }])).toBe(true);
+    // A button can only send one of the timer's own commands
+    expect(
+      valid('session-notification', [{ ...note, actions: [{ command: 'rm -rf', label: 'x' }] }]),
+    ).toBe(false);
+    expect(valid('session-notification', [{ ...note, actions: [skip, skip, skip, skip] }])).toBe(
+      false,
+    );
   });
 
   it('coerces dates that arrive as strings', () => {
@@ -79,7 +105,7 @@ describe('IPC argument schemas', () => {
   it('reject missing and extra arguments', () => {
     expect(valid('db:sessions:delete', [])).toBe(false);
     expect(valid('db:sessions:delete', ['a', 'b'])).toBe(false);
-    expect(valid('show-window', ['unexpected'])).toBe(false);
+    expect(valid('app:takeLaunchCommand', ['unexpected'])).toBe(false);
   });
 
   it('only stores known key-value documents, as JSON objects', () => {

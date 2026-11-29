@@ -7,6 +7,8 @@ export interface AnnounceInput {
   segmentIndex: number;
   segmentCount: number;
   focusSecondsDone: number;
+  /** The plan was a break on its own. */
+  isBreakOnly?: boolean;
 }
 
 /**
@@ -24,6 +26,7 @@ export function timerAnnouncement(t: AnnounceInput): string {
         ? 'Block done. Start the break when you’re ready.'
         : 'Break over. Start the next block when you’re ready.';
     case 'complete':
+      if (t.isBreakOnly) return 'Break over.';
       return `Session done. ${focusSummary(t.focusSecondsDone)}`;
     default:
       return '';

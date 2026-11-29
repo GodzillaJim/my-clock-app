@@ -56,6 +56,13 @@ const ResumeOnMount: React.FC<{ plan: SessionPlan }> = ({ plan }) => {
   return null;
 };
 
+/** "Start a break" from the tray or jump list, once mounted. */
+const BreakOnMount: React.FC<{ settings: AppSettings }> = ({ settings }) => {
+  const { runCommand } = useFocusTimerContext();
+  React.useEffect(() => runCommand('start-break', settings), [runCommand, settings]);
+  return null;
+};
+
 const renderTimer = (settings: AppSettings = baseSettings, resumePlan?: SessionPlan) =>
   render(
     <ThemeProvider theme={buildAppTheme(settings, true)}>
@@ -308,6 +315,26 @@ describe('ZenFocusTimer', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /start another session/i }));
     expect(status('Ready')).toBeInTheDocument();
+  });
+
+  it('runs a break on its own, then offers to start focus', async () => {
+    const settings = { ...baseSettings, focusDuration: 1, shortBreakDuration: 1 };
+    render(
+      <ThemeProvider theme={buildAppTheme(settings, true)}>
+        <FocusTimerProvider initialMinutes={1}>
+          <ZenFocusTimer settings={settings} />
+          <BreakOnMount settings={settings} />
+        </FocusTimerProvider>
+      </ThemeProvider>,
+    );
+    expect(status('Break')).toBeInTheDocument();
+
+    await tick(61 * 1000);
+    expect(screen.getByText('Break’s over.')).toBeInTheDocument();
+    expect(screen.queryByText(/of focus/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start focus' }));
+    expect(status('Focus')).toBeInTheDocument();
   });
 
   it('resumes the remaining work of an interrupted plan', async () => {

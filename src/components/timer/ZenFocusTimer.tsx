@@ -55,14 +55,22 @@ export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({ settings, onRunnin
       >
         <CheckCircleOutlined sx={{ fontSize: 48, color: 'success.main', mb: 2 }} />
         <Typography variant="h4" component="h2" sx={{ mb: 1 }}>
-          Done.
+          {timer.isBreakOnly ? 'Break’s over.' : 'Done.'}
         </Typography>
         <Typography variant="body1" sx={{ color: 'text.secondary', mb: 4 }}>
-          {focusSummary(timer.focusSecondsDone)}
+          {timer.isBreakOnly
+            ? 'Start focus when you’re ready.'
+            : focusSummary(timer.focusSecondsDone)}
         </Typography>
-        <Button variant="contained" size="large" onClick={actions.reset}>
-          Start another session
-        </Button>
+        {timer.isBreakOnly ? (
+          <Button variant="contained" size="large" onClick={() => timer.startOrResume(settings)}>
+            Start focus
+          </Button>
+        ) : (
+          <Button variant="contained" size="large" onClick={actions.reset}>
+            Start another session
+          </Button>
+        )}
       </Box>
     );
   }

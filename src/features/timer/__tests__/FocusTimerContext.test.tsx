@@ -109,6 +109,31 @@ describe('FocusTimerProvider', () => {
     expect(container.querySelector('[role="status"]')!.textContent).toBe('Focus.');
   });
 
+  it('reports the timer to the main process when it changes, not on every tick', () => {
+    const timerStatus = vi.fn(() => Promise.resolve());
+    window.electronAPI = { timerStatus, onSystemSuspend: () => () => {} } as unknown as NonNullable<
+      Window['electronAPI']
+    >;
+    try {
+      const { result } = renderHook(() => useFocusTimerContext(), { wrapper });
+      expect(timerStatus).toHaveBeenLastCalledWith(expect.objectContaining({ phase: 'idle' }));
+
+      act(() => result.current.runCommand('start-focus', settings));
+      expect(timerStatus).toHaveBeenLastCalledWith(
+        expect.objectContaining({ phase: 'running', isBreak: false, minutesLeft: 1 }),
+      );
+      // A 1-minute block: a hundredth is 0.6 s, so 2.4 s of ticks are only a few reports
+      const before = timerStatus.mock.calls.length;
+      act(() => vi.advanceTimersByTime(2400));
+      expect(timerStatus.mock.calls.length - before).toBeLessThanOrEqual(5);
+
+      act(() => result.current.runCommand('pause', settings));
+      expect(timerStatus).toHaveBeenLastCalledWith(expect.objectContaining({ phase: 'paused' }));
+    } finally {
+      delete window.electronAPI;
+    }
+  });
+
   it('must be used inside the provider', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => renderHook(() => useFocusTimerContext())).toThrow(/FocusTimerProvider/);

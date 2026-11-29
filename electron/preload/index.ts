@@ -1,4 +1,5 @@
 import { ipcRenderer, contextBridge } from 'electron';
+import { isTimerCommand } from '../../src/features/timer/commands';
 import type {
   ElectronAPI,
   EventChannel,
@@ -31,9 +32,8 @@ const api: ElectronAPI = {
   log: (level, scope, args) => ipcRenderer.send('log:write', level, scope, args),
 
   // Window and tray
-  minimizeToTray: invoke('minimize-to-tray'),
-  showWindow: invoke('show-window'),
-  updateTrayStatus: invoke('update-tray-status'),
+  timerStatus: invoke('timer:status'),
+  takeLaunchCommand: invoke('app:takeLaunchCommand'),
   sessionNotification: invoke('session-notification'),
   reportProblem: invoke('app:reportProblem'),
 
@@ -45,11 +45,18 @@ const api: ElectronAPI = {
     restoreBackup: invoke('data:restoreBackup'),
   },
 
-  // Tray and global-shortcut events
-  onTrayStartSession: subscribe('tray-start-session'),
+  // Tray, taskbar, jump list, notification and global-shortcut events
+  onTimerCommand: (callback) => {
+    const listener = (_event: unknown, command: unknown) => {
+      if (isTimerCommand(command)) callback(command);
+    };
+    ipcRenderer.on('timer-command', listener);
+    return () => {
+      ipcRenderer.removeListener('timer-command', listener);
+    };
+  },
   onTrayOpenSettings: subscribe('tray-open-settings'),
   onTrayOpenHistory: subscribe('tray-open-history'),
-  onGlobalShortcutStartSession: subscribe('global-shortcut-start-session'),
   onSystemSuspend: (callback) => {
     const listener = (_event: unknown, at: unknown) => {
       if (typeof at === 'number' && Number.isFinite(at)) callback(at);

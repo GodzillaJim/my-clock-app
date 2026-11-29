@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -64,7 +65,7 @@ if (process.platform === 'linux') {
   describe('[Focus Sessions] e2e tests', async () => {
     test('startup', async () => {
       const title = await page.title();
-      expect(title).eq('Focus Sessions - Ready to Focus');
+      expect(title).eq('Focus Sessions - Ready');
     });
 
     test('uses an isolated user-data directory', async () => {
@@ -124,16 +125,14 @@ if (process.platform === 'linux') {
           'data',
           'db',
           'log',
-          'minimizeToTray',
-          'onGlobalShortcutStartSession',
           'onSystemSuspend',
+          'onTimerCommand',
           'onTrayOpenHistory',
           'onTrayOpenSettings',
-          'onTrayStartSession',
           'reportProblem',
           'sessionNotification',
-          'showWindow',
-          'updateTrayStatus',
+          'takeLaunchCommand',
+          'timerStatus',
         ],
       });
     });
@@ -284,16 +283,21 @@ if (process.platform === 'linux') {
       await timerStatus(page, 'Ready').waitFor({ timeout: 10000 });
     }, 30000);
 
-    test('tray Start, the global shortcut and Space control the timer', async () => {
-      const send = (channel: string) =>
+    test('tray, taskbar and notification commands, and Space, control the timer', async () => {
+      // What the tray menu, a thumbnail button, a toast button or the global shortcut sends
+      const command = (name: string) =>
         electronApp.evaluate(
-          ({ BrowserWindow }, ch) => BrowserWindow.getAllWindows()[0].webContents.send(ch),
-          channel,
+          ({ BrowserWindow }, c) =>
+            BrowserWindow.getAllWindows()[0].webContents.send('timer-command', c),
+          name,
         );
+      const windowTitle = () =>
+        electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getTitle());
 
-      // Tray "Start Focus Session" starts a session
-      await send('tray-start-session');
+      // "Start focus" starts a session, and the window title follows the timer
+      await command('start-focus');
       await timerStatus(page, 'Focus').waitFor({ timeout: 10000 });
+      await expect.poll(windowTitle).toMatch(/^Focus Sessions - Focus, \d+ min left$/);
 
       // Space (with nothing focused) pauses and resumes it
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -309,13 +313,44 @@ if (process.platform === 'linux') {
       await page.keyboard.press('Control+1');
       await timerStatus(page, 'Focus').waitFor({ timeout: 10000 });
 
-      // The global shortcut resumes a paused session
-      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-      await page.keyboard.press('Space');
+      // Pause, then "Start focus" (the global shortcut) resumes it
+      await command('pause');
       await page.getByRole('button', { name: 'Resume' }).waitFor({ timeout: 10000 });
-      await send('global-shortcut-start-session');
+      await expect.poll(windowTitle).toMatch(/^Focus Sessions - Paused/);
+      await command('start-focus');
       await timerStatus(page, 'Focus').waitFor({ timeout: 10000 });
 
+      // "Start a break" in a focus block moves on to the break
+      await command('start-break');
+      await timerStatus(page, 'Break').waitFor({ timeout: 10000 });
+
+      // Anything else is dropped by the bridge
+      await command('format-disk');
+      await command('stop');
+      await timerStatus(page, 'Ready').waitFor({ timeout: 10000 });
+      await expect.poll(windowTitle).toBe('Focus Sessions - Ready');
+    }, 30000);
+
+    test('a jump-list task reaches the running app', async () => {
+      // The task launches the app again with a flag; the single-instance lock hands it over
+      const electronPath = (await import('electron')).default as unknown as string;
+      const second = spawn(
+        electronPath,
+        [
+          path.join(root, 'dist-electron', 'main', 'index.js'),
+          '--no-sandbox',
+          '--focus-command=start-break',
+        ],
+        {
+          cwd: root,
+          env: { ...process.env, NODE_ENV: 'test', FOCUS_USER_DATA_DIR: userDataDir },
+          stdio: 'ignore',
+        },
+      );
+      const exitCode = await new Promise<number | null>((resolve) => second.on('exit', resolve));
+      expect(exitCode).toBe(0);
+
+      await timerStatus(page, 'Break').waitFor({ timeout: 10000 });
       await page.getByRole('button', { name: 'Stop session' }).first().click();
       await timerStatus(page, 'Ready').waitFor({ timeout: 10000 });
     }, 30000);

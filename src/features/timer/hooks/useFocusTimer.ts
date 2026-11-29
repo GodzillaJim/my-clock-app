@@ -14,7 +14,7 @@ import {
   type FocusState,
 } from '@/features/timer/engine/focusMachine';
 import type { PlanSettings } from '@/features/timer/engine/plan';
-import type { SessionPlan } from '@/features/timer/types';
+import { SessionType, type SessionPlan } from '@/features/timer/types';
 import { services } from '@/services/domain';
 import { notificationService } from '@/services/notificationService';
 import { persistenceService } from '@/services/persistenceService';
@@ -101,10 +101,15 @@ export function useFocusTimer() {
     () => ({
       start: (totalMinutes: number, settings: PlanSettings) =>
         dispatch({ type: 'START', now: Date.now(), totalMinutes, settings }),
+      /** A short break on its own (from the tray or the jump list). */
+      startBreak: (settings: PlanSettings) =>
+        dispatch({ type: 'START_BREAK', now: Date.now(), settings }),
       resumePlan: (plan: SessionPlan) => dispatch({ type: 'RESUME_PLAN', now: Date.now(), plan }),
       pause: () => dispatch({ type: 'PAUSE', now: Date.now() }),
       resume: () => dispatch({ type: 'RESUME', now: Date.now() }),
       skip: () => dispatch({ type: 'SKIP', now: Date.now() }),
+      /** "5 more minutes" of the segment that just ended. */
+      extend: () => dispatch({ type: 'EXTEND', now: Date.now() }),
       stop: () => dispatch({ type: 'STOP', now: Date.now() }),
       reset: () => dispatch({ type: 'RESET' }),
       /** Save the crash-recovery snapshot immediately. */
@@ -132,6 +137,8 @@ export function useFocusTimer() {
     /** A plan is in progress (running or paused). */
     hasSession: state.phase === 'running' || state.phase === 'paused',
     isBreak: isBreakSegment(segment),
+    /** The plan is a break on its own, with no focus in it. */
+    isBreakOnly: !!state.plan && state.plan.segments.every((s) => s.type !== SessionType.FOCUS),
     segmentIndex: state.index,
     segmentCount: state.plan?.segments.length ?? 0,
     /** Segments of the plan in progress (empty when idle or complete). */

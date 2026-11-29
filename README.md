@@ -21,6 +21,15 @@ Built with Electron, React and TypeScript, with all data stored locally in SQLit
 - Synthesized notification sounds with in-settings preview, optional tick during the last 10 seconds,
   and Windows system notifications
 
+**On the Windows taskbar**
+
+- Control a session without opening the window. The tray menu, the buttons under the taskbar thumbnail
+  and the notifications offer the same choices as the app's own buttons: pause, resume, skip, stop
+- The taskbar button fills with the current segment's progress, turning yellow while paused
+- The jump list (right-click the taskbar button) has _Start focus_ and _Start a break_
+- Notification buttons: _Skip the break_, _Start break_ or _Start focus_ when a block waits for you,
+  and _5 more minutes_ of focus or rest
+
 **Crash recovery**
 
 - The active run is snapshotted every 5 seconds; if the app or PC goes down mid-session, the next launch
@@ -46,8 +55,7 @@ Built with Electron, React and TypeScript, with all data stored locally in SQLit
   (timer beside the session plan and today's sessions)
 - One calm style in light and dark: warm neutrals, a terracotta accent for focus and sage for
   breaks. It follows the Windows theme unless you pick one
-- Lives in the system tray, whose _Start Focus Session_ item starts (or resumes) the timer. Closing the
-  window keeps it running there, or quits if you prefer
+- Lives in the system tray. Closing the window keeps it running there, or quits if you prefer
 - Global shortcuts, from any app: **Ctrl+Shift+Alt+T** brings the window to the front,
   **Ctrl+Shift+Alt+S** starts (or resumes) a focus session
 - In-app shortcuts: **Space** starts, pauses and resumes the focus timer, **Ctrl+1–4** switch tool,
@@ -138,6 +146,7 @@ formatting and lint issues are caught before they reach a commit. Bypass in an e
 electron/
   main/
     index.ts          # app lifecycle, window, tray, global shortcuts
+    sessionControls.ts, glyphs.ts  # tray menu, taskbar progress and buttons, jump list
     ipc.ts            # typed, schema-validated ipcMain.handle (ipcSchemas.ts: zod schemas)
     security.ts, csp.ts, logger.ts
     database/         # SQLite connection, migrations, repositories, IPC handlers, retention

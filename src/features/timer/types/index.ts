@@ -1,6 +1,7 @@
 // Core Domain Types for Focus Sessions App
 // Relative, not `@/`: the main process imports this module too.
 import { addDays } from '../../../lib/dates';
+import type { NotificationAction } from '../commands';
 
 export enum SessionType {
   FOCUS = 'focus',
@@ -118,6 +119,10 @@ export interface SessionNotification {
   title: string;
   body: string;
   sound?: string;
+  /** Buttons on the Windows notification. */
+  actions?: NotificationAction[];
+  /** Stays on screen until dismissed: the timer is waiting for the user. */
+  sticky?: boolean;
   timestamp: Date;
 }
 

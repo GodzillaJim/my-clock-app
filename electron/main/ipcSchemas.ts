@@ -12,6 +12,7 @@ import {
   type AppState,
   type LifetimeStats,
 } from '../../src/features/timer/types';
+import { TIMER_COMMANDS } from '../../src/features/timer/commands';
 import type { InvokeArgs, InvokeChannel } from '../ipc/contract';
 
 const MAX_TEXT = 10_000;
@@ -124,22 +125,46 @@ const jsonDocument = <T>() =>
     'Expected a JSON object',
   );
 
+const timerStatus = z.object({
+  phase: z.enum(['idle', 'running', 'paused', 'complete']),
+  isBreak: z.boolean(),
+  isWaiting: z.boolean(),
+  canSkip: z.boolean(),
+  progress: z.number().min(0).max(1),
+  minutesLeft: z
+    .number()
+    .int()
+    .min(0)
+    .max(24 * 60),
+});
+
+const notificationAction = z.object({
+  command: z.enum(TIMER_COMMANDS),
+  label: z.string().min(1).max(40),
+});
+
 const none = z.tuple([]);
 const one = <T extends z.ZodType>(schema: T) => z.tuple([schema]);
 
 type ArgSchemas = { [C in InvokeChannel]: z.ZodType<InvokeArgs<C>> };
 
 export const ipcArgSchemas: ArgSchemas = {
-  'minimize-to-tray': none,
-  'show-window': none,
-  'update-tray-status': one(z.string().max(200)),
+  'timer:status': one(timerStatus),
+  'app:takeLaunchCommand': none,
   'app:reportProblem': none,
   'data:export': none,
   'data:import': none,
   'data:backupNow': none,
   'data:listBackups': none,
   'data:restoreBackup': one(z.string().min(1).max(200)),
-  'session-notification': one(z.object({ title: z.string().max(200), body: z.string().max(1000) })),
+  'session-notification': one(
+    z.object({
+      title: z.string().max(200),
+      body: z.string().max(1000),
+      actions: z.array(notificationAction).max(3).optional(),
+      sticky: z.boolean().optional(),
+    }),
+  ),
 
   'db:sessions:save': one(sessionRecord),
   'db:sessions:getByDate': one(isoDate),

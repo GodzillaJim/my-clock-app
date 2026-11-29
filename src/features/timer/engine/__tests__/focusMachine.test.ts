@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   activeMs,
   currentSegment,
+  EXTEND_WINDOW_MS,
   initialFocusState,
   isBreakSegment,
   planEndsAt,
@@ -559,5 +560,118 @@ describe('pause between blocks', () => {
   it('runs blocks back to back when off', () => {
     const { state } = run(firstBlockDone);
     expect(state).toMatchObject({ phase: 'running', waiting: false, index: 1 });
+  });
+});
+
+describe('START_BREAK', () => {
+  const startBreak = (now = T0): FocusEvent => ({ type: 'START_BREAK', now, settings });
+
+  it('runs one short break on its own', () => {
+    const { state, effects } = run([startBreak()]);
+    expect(state.phase).toBe('running');
+    expect(state.plan!.segments.map((s) => [s.type, s.plannedDuration])).toEqual([
+      [SessionType.SHORT_BREAK, 120],
+    ]);
+    expect(of(effects, 'notify')[0].notification.title).toBe('Break started');
+  });
+
+  it('ends with a prompt to start focus, not a focus summary', () => {
+    const { state, effects } = run([startBreak(), ...ticks(T0, T0 + 2 * MIN)]);
+    expect(state.phase).toBe('complete');
+    expect(of(effects, 'notify').at(-1)!.notification).toMatchObject({
+      title: 'Break’s over',
+      actions: [{ command: 'start-focus', label: 'Start focus' }],
+    });
+  });
+
+  it('only starts from idle', () => {
+    const { state } = run([start(4), startBreak(T0 + 1000)]);
+    expect(state.plan!.segments).toHaveLength(3);
+  });
+});
+
+describe('EXTEND', () => {
+  const extend = (now: number): FocusEvent => ({ type: 'EXTEND', now });
+  const firstBlockDone = [start(4), ...ticks(T0, T0 + MIN)]; // F1 B2 F1, now in the break
+
+  it('adds 5 minutes of the segment that just ended, before the current one', () => {
+    const now = T0 + MIN + 10_000;
+    const { state, effects } = run([...firstBlockDone, extend(now)]);
+    expect(state).toMatchObject({ phase: 'running', index: 1, elapsedMs: 0, runningSince: now });
+    expect(state.plan!.segments.map((s) => [s.index, s.type, s.plannedDuration, s.status])).toEqual(
+      [
+        [0, SessionType.FOCUS, 60, 'completed'],
+        [1, SessionType.FOCUS, 300, 'in_progress'],
+        [2, SessionType.SHORT_BREAK, 120, 'pending'],
+        [3, SessionType.FOCUS, 60, 'pending'],
+      ],
+    );
+    // The break starts afresh afterwards, and everything after it moves later
+    expect(state.plan!.segments[2]).toMatchObject({
+      actualStartTime: null,
+      expectedStartTime: now + 5 * MIN,
+    });
+    expect(state.plan!.expectedEndTime).toBe(now + 5 * MIN + 3 * MIN);
+    expect(state.plan!.totalPlannedDuration).toBe(9 * 60);
+    expect(effects.slice(-2).map((e) => e.type)).toEqual(['savePlan', 'savePlanSnapshot']);
+  });
+
+  it('runs the extra focus, then the break', () => {
+    const now = T0 + MIN;
+    const { state, effects } = run([...firstBlockDone, extend(now), ...ticks(now, now + 5 * MIN)]);
+    expect(state).toMatchObject({ index: 2, phase: 'running' });
+    expect(of(effects, 'recordSession').map((e) => e.record.actualDuration)).toEqual([60, 300]);
+  });
+
+  it('works while waiting to start the next block', () => {
+    const { state } = run([...firstBlockDone, extend(T0 + 30 * MIN)], initialFocusState, true);
+    expect(state).toMatchObject({ phase: 'running', waiting: false, index: 1 });
+    expect(state.plan!.segments[1].type).toBe(SessionType.FOCUS);
+  });
+
+  it('does nothing in the first segment, or late in a segment', () => {
+    expect(run([start(4), extend(T0 + 1000)]).state.plan!.segments).toHaveLength(3);
+    // A 5-minute break, 2 minutes and a second in
+    const longBreak: FocusEvent = {
+      type: 'START',
+      now: T0,
+      totalMinutes: 7,
+      settings: { focusDuration: 1, shortBreakDuration: 5 },
+    };
+    const late = T0 + MIN + EXTEND_WINDOW_MS + 1000;
+    const { state } = run([longBreak, ...ticks(T0, late), extend(late)]);
+    expect(state.index).toBe(1);
+    expect(state.plan!.segments).toHaveLength(3);
+  });
+});
+
+describe('notification buttons', () => {
+  const lastNote = (events: FocusEvent[], wait = false) =>
+    of(run(events, initialFocusState, wait).effects, 'notify').at(-1)!.notification;
+  const commands = (n: { actions?: { command: string }[] }) => n.actions?.map((a) => a.command);
+
+  it('offers to skip the break or keep focusing when a break begins', () => {
+    expect(commands(lastNote([start(4), ...ticks(T0, T0 + MIN)]))).toEqual(['skip', 'extend']);
+  });
+
+  it('cannot skip a break that ends the plan', () => {
+    // F1 B2: the break is the last segment
+    expect(commands(lastNote([start(3), ...ticks(T0, T0 + MIN)]))).toEqual(['extend']);
+  });
+
+  it('offers more rest when focus begins again', () => {
+    const note = lastNote([start(4), ...ticks(T0, T0 + 3 * MIN)]);
+    expect(note.title).toBe('Back to focus');
+    expect(commands(note)).toEqual(['extend']);
+  });
+
+  it('asks to start a waiting block, and stays until answered', () => {
+    const note = lastNote([start(4), ...ticks(T0, T0 + MIN)], true);
+    expect(note).toMatchObject({ sticky: true });
+    expect(commands(note)).toEqual(['resume', 'skip', 'extend']);
+  });
+
+  it('has none when the session is done', () => {
+    expect(lastNote([start(1), ...ticks(T0, T0 + MIN)]).actions).toBeUndefined();
   });
 });
