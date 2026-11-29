@@ -15,6 +15,11 @@ import type {
   SessionPlan,
   SessionRecord,
 } from '../../src/features/timer/types';
+import type {
+  NotificationAction,
+  TimerCommand,
+  TimerStatus,
+} from '../../src/features/timer/commands';
 
 export type LogLevel = 'error' | 'warn' | 'info' | 'debug';
 
@@ -49,14 +54,18 @@ export type ReplaceOutcome =
 export interface SessionNotificationPayload {
   title: string;
   body: string;
+  /** Buttons; a click sends their command back as a `timer-command` event. */
+  actions?: NotificationAction[];
+  /** Stays on screen until dismissed. */
+  sticky?: boolean;
 }
 
 /** Request/response channels (`ipcRenderer.invoke` → `ipcMain.handle`). */
 export interface InvokeChannels {
-  // Window and tray
-  'minimize-to-tray': { args: []; result: void };
-  'show-window': { args: []; result: void };
-  'update-tray-status': { args: [status: string]; result: void };
+  // The timer outside the window: taskbar, tray, jump list, notifications
+  'timer:status': { args: [status: TimerStatus]; result: void };
+  /** The jump-list command the app was launched with, once; then null. */
+  'app:takeLaunchCommand': { args: []; result: TimerCommand | null };
   'session-notification': { args: [notification: SessionNotificationPayload]; result: void };
   'app:reportProblem': { args: []; result: void };
 
@@ -118,10 +127,10 @@ export interface SendChannels {
 
 /** Events pushed from main to the renderer (`webContents.send`). */
 export type EventChannel =
-  | 'tray-start-session'
+  /** From the tray, taskbar, jump list, a notification or the global shortcut; carries a TimerCommand. */
+  | 'timer-command'
   | 'tray-open-settings'
   | 'tray-open-history'
-  | 'global-shortcut-start-session'
   /** The system is about to sleep; carries the time (ms since epoch). */
   | 'system-suspend';
 
@@ -133,9 +142,8 @@ type Subscriber = (callback: () => void) => Unsubscribe;
 export interface ElectronAPI {
   log: (...args: SendChannels['log:write']) => void;
 
-  minimizeToTray: Invoker<'minimize-to-tray'>;
-  showWindow: Invoker<'show-window'>;
-  updateTrayStatus: Invoker<'update-tray-status'>;
+  timerStatus: Invoker<'timer:status'>;
+  takeLaunchCommand: Invoker<'app:takeLaunchCommand'>;
   sessionNotification: Invoker<'session-notification'>;
   reportProblem: Invoker<'app:reportProblem'>;
 
@@ -147,10 +155,9 @@ export interface ElectronAPI {
     restoreBackup: Invoker<'data:restoreBackup'>;
   };
 
-  onTrayStartSession: Subscriber;
+  onTimerCommand: (callback: (command: TimerCommand) => void) => Unsubscribe;
   onTrayOpenSettings: Subscriber;
   onTrayOpenHistory: Subscriber;
-  onGlobalShortcutStartSession: Subscriber;
   /** Called (possibly only after waking) with the time the system went to sleep. */
   onSystemSuspend: (callback: (suspendedAt: number) => void) => Unsubscribe;
 

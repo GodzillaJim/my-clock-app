@@ -7,6 +7,10 @@
  *                                   ├─ last segment ends ──▶ complete ──RESET──▶ idle
  *                                   └─ STOP ──▶ idle (plan abandoned)
  *
+ *   idle ──START_BREAK──▶ running (a plan of one break, from the tray or jump list)
+ *   EXTEND (early in a segment): "5 more minutes" of the segment that just ended,
+ *     inserted before the current one, which starts again afterwards
+ *
  * Sleep and clock changes (see SUSPEND_GAP_MS):
  * - The computer sleeping pauses the session at the moment it went to sleep,
  *   from either the system's suspend notice (SUSPEND) or, failing that, a gap
@@ -39,6 +43,7 @@ import {
   type PlanSettings,
 } from './plan';
 import { focusSummary } from './format';
+import { EXTEND_MINUTES, type NotificationAction } from '../commands';
 
 export type FocusPhase = 'idle' | 'running' | 'paused' | 'complete';
 
@@ -69,6 +74,10 @@ export interface FocusState {
 
 export type FocusEvent =
   | { type: 'START'; now: number; totalMinutes: number; settings: PlanSettings }
+  /** A short break on its own, outside a session. */
+  | { type: 'START_BREAK'; now: number; settings: PlanSettings }
+  /** "5 more minutes" of the segment that just ended (see EXTEND_WINDOW_MS). */
+  | { type: 'EXTEND'; now: number }
   | { type: 'RESUME_PLAN'; now: number; plan: SessionPlan }
   | { type: 'PAUSE'; now: number }
   | { type: 'RESUME'; now: number }
@@ -83,7 +92,10 @@ export type FocusEvent =
   /** Development aid: jump `seconds` ahead in the current segment. */
   | { type: 'FAST_FORWARD'; now: number; seconds: number };
 
-export type FocusNotification = Pick<SessionNotification, 'type' | 'title' | 'body'>;
+export type FocusNotification = Pick<
+  SessionNotification,
+  'type' | 'title' | 'body' | 'actions' | 'sticky'
+>;
 
 export type FocusEffect =
   | { type: 'savePlan'; plan: SessionPlan }
@@ -113,6 +125,12 @@ export const SNAPSHOT_INTERVAL_MS = 5000;
  * treated as a pause starting at the last tick.
  */
 export const SUSPEND_GAP_MS = 30_000;
+
+/**
+ * "5 more minutes" only applies this early in a segment (or while it waits to
+ * start): later, it would throw away a break taken or work done.
+ */
+export const EXTEND_WINDOW_MS = 2 * 60_000;
 
 /** A backwards clock jump larger than this is corrected for. */
 export const CLOCK_JUMP_TOLERANCE_MS = 2_000;
@@ -238,7 +256,19 @@ const sleptNotice: FocusEffect = {
     type: 'break_reminder',
     title: 'Session paused',
     body: "Your computer went to sleep, so the session paused. Resume when you're back.",
+    actions: [{ command: 'resume', label: 'Resume' }],
+    sticky: true,
   },
+};
+
+const skipBreak: NotificationAction = { command: 'skip', label: 'Skip the break' };
+const moreFocus: NotificationAction = {
+  command: 'extend',
+  label: `Focus ${EXTEND_MINUTES} more minutes`,
+};
+const moreRest: NotificationAction = {
+  command: 'extend',
+  label: `Rest ${EXTEND_MINUTES} more minutes`,
 };
 
 /** Paused time of the current segment, including an ongoing pause (but not waiting to start). */
@@ -279,33 +309,65 @@ function withSegments(
   return { ...plan, segments, totalElapsed: totalElapsed(segments), lastUpdated: now, ...extra };
 }
 
-/** When the next part of a plan begins: a break after focus, or focus after a break. */
-const segmentNotification = (segment: SessionPlanSegment): FocusNotification =>
+/**
+ * When the next part of a plan begins: a break after focus, or focus after a
+ * break. `canSkip`: another segment follows it.
+ */
+const segmentNotification = (segment: SessionPlanSegment, canSkip: boolean): FocusNotification =>
   segment.type === SessionType.FOCUS
     ? {
         type: 'session_start',
         title: 'Back to focus',
         body: `Next block: ${minutes(segment.plannedDuration)}.`,
+        actions: [moreRest],
       }
     : {
         type: 'break_complete',
         title: 'Time for a break',
         body: `That block is done. Rest for ${minutes(segment.plannedDuration)}.`,
+        actions: canSkip ? [skipBreak, moreFocus] : [moreFocus],
       };
 
 /** The same, when the next part waits for the user to start it. */
-const waitingNotification = (segment: SessionPlanSegment): FocusNotification =>
+const waitingNotification = (segment: SessionPlanSegment, canSkip: boolean): FocusNotification =>
   segment.type === SessionType.FOCUS
     ? {
         type: 'session_start',
         title: 'Break’s over',
         body: `Start the next ${minuteLong(segment.plannedDuration)} block when you’re ready.`,
+        actions: [{ command: 'resume', label: 'Start focus' }, moreRest],
+        sticky: true,
       }
     : {
         type: 'break_complete',
         title: 'Time for a break',
         body: `That block is done. Start the ${minuteLong(segment.plannedDuration)} break when you’re ready.`,
+        actions: [
+          { command: 'resume', label: 'Start break' },
+          ...(canSkip ? [skipBreak] : []),
+          moreFocus,
+        ],
+        sticky: true,
       };
+
+/** The end of a plan: the focus done, or the end of a break taken on its own. */
+function completeNotification(segments: SessionPlanSegment[]): FocusNotification {
+  const focus = segments.filter((s) => s.type === SessionType.FOCUS);
+  if (focus.length === 0) {
+    return {
+      type: 'session_start',
+      title: 'Break’s over',
+      body: 'Start focus when you’re ready.',
+      actions: [{ command: 'start-focus', label: 'Start focus' }],
+    };
+  }
+  const seconds = focus.reduce((sum, s) => sum + (s.actualDuration ?? 0), 0);
+  return {
+    type: 'session_complete',
+    title: 'Session done',
+    body: `${focusSummary(seconds)} Well done.`,
+  };
+}
 
 /**
  * Ends the current segment with `status` and moves on: to the next segment
@@ -353,7 +415,10 @@ function finishSegment(
         { type: 'savePlanSnapshot', plan: next },
         {
           type: 'notify',
-          notification: (wait ? waitingNotification : segmentNotification)(segments[nextIndex]),
+          notification: (wait ? waitingNotification : segmentNotification)(
+            segments[nextIndex],
+            nextIndex < segments.length - 1,
+          ),
         },
       ],
     };
@@ -367,18 +432,63 @@ function finishSegment(
       { type: 'savePlan', plan: finished },
       { type: 'clearPlanSnapshot' },
       { type: 'recalculateStats' },
-      {
-        type: 'notify',
-        notification: {
-          type: 'session_complete',
-          title: 'Session done',
-          body: `${focusSummary(
-            segments
-              .filter((s) => s.type === SessionType.FOCUS)
-              .reduce((sum, s) => sum + (s.actualDuration ?? 0), 0),
-          )} Well done.`,
-        },
-      },
+      { type: 'notify', notification: completeNotification(segments) },
+    ],
+  };
+}
+
+/**
+ * "5 more minutes": a new segment of the previous one's kind is inserted and
+ * runs now; the current segment starts again after it. Only early in the
+ * current segment (EXTEND_WINDOW_MS), so a late click on an old notification
+ * changes nothing.
+ */
+function extend(state: FocusState, now: number, newId: NewId): Transition {
+  if (state.phase !== 'running' && state.phase !== 'paused') return unchanged(state);
+  if (state.index === 0) return unchanged(state);
+  if (!state.waiting && activeMs(state, now) > EXTEND_WINDOW_MS) return unchanged(state);
+
+  const plan = state.plan!;
+  const seconds = EXTEND_MINUTES * 60;
+  const inserted: SessionPlanSegment = {
+    id: newId(),
+    index: state.index,
+    type: plan.segments[state.index - 1].type,
+    plannedDuration: seconds,
+    actualDuration: null,
+    expectedStartTime: now,
+    expectedEndTime: now + seconds * 1000,
+    actualStartTime: now,
+    actualEndTime: null,
+    status: 'in_progress',
+    pausedTime: 0,
+    elapsedAtLastUpdate: 0,
+  };
+  // Everything after it moves later; the interrupted segment starts from scratch
+  let cursor = inserted.expectedEndTime;
+  const later = plan.segments.slice(state.index).map((segment, i): SessionPlanSegment => {
+    const moved: SessionPlanSegment = {
+      ...segment,
+      index: state.index + 1 + i,
+      expectedStartTime: cursor,
+      expectedEndTime: cursor + segment.plannedDuration * 1000,
+      ...(i === 0
+        ? { status: 'pending', actualStartTime: null, elapsedAtLastUpdate: 0, pausedTime: 0 }
+        : {}),
+    };
+    cursor = moved.expectedEndTime;
+    return moved;
+  });
+  const segments = [...plan.segments.slice(0, state.index), inserted, ...later];
+  const next = withSegments(plan, segments, now, {
+    totalPlannedDuration: plan.totalPlannedDuration + seconds,
+    expectedEndTime: cursor,
+  });
+  return {
+    state: freshSegmentState(next, state.index, now),
+    effects: [
+      { type: 'savePlan', plan: next },
+      { type: 'savePlanSnapshot', plan: next },
     ],
   };
 }
@@ -423,6 +533,35 @@ export function transition(state: FocusState, event: FocusEvent, deps: FocusDeps
         ],
       };
     }
+
+    case 'START_BREAK': {
+      if (state.phase !== 'idle') return unchanged(state);
+      const seconds = Math.max(1, Math.round(event.settings.shortBreakDuration * 60));
+      const plan = createPlan(
+        [{ type: SessionType.SHORT_BREAK, duration: seconds }],
+        event.settings,
+        event.now,
+        deps.newId,
+      );
+      return {
+        state: freshSegmentState(plan, 0, event.now),
+        effects: [
+          { type: 'savePlan', plan },
+          { type: 'savePlanSnapshot', plan },
+          {
+            type: 'notify',
+            notification: {
+              type: 'break_complete',
+              title: 'Break started',
+              body: `${minutes(seconds)}. Step away from the screen.`,
+            },
+          },
+        ],
+      };
+    }
+
+    case 'EXTEND':
+      return extend(state, event.now, deps.newId);
 
     case 'RESUME_PLAN': {
       if (state.phase !== 'idle') return unchanged(state);

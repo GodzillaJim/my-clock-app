@@ -26,6 +26,7 @@ import { useRecovery } from './features/timer/hooks/useRecovery';
 import { RecoveryBanner } from './components/timer/RecoveryBanner';
 import { useFocusTimerContext } from './features/timer/FocusTimerContext';
 import { isTimerSpace } from './features/timer/isTimerSpace';
+import type { TimerCommand } from './features/timer/commands';
 import { reportProblem } from './services/reportProblem';
 import { createLogger } from '@/services/logger';
 
@@ -109,12 +110,15 @@ const App: React.FC = () => {
     setHistoryOpen(false);
   };
 
-  /** Tray Start and the global shortcut: show the focus timer and start (or resume) it. */
-  const startFromOutside = () => {
-    // Starting from the tray or a global shortcut skips the rest of the welcome
-    if (latest.current.welcoming) void finishWelcome(latest.current.settings.layout);
-    setCurrentTool(0);
-    timer.startOrResume(latest.current.settings);
+  /** A command from the tray, taskbar, jump list, a notification or the global shortcut. */
+  const runOutsideCommand = (command: TimerCommand) => {
+    if (command === 'start-focus' || command === 'start-break') {
+      // Starting from outside the window skips the rest of the welcome
+      if (latest.current.welcoming) void finishWelcome(latest.current.settings.layout);
+      // The focus timer comes into view, so the window shows what just started
+      setCurrentTool(0);
+    }
+    timer.runCommand(command, latest.current.settings);
   };
 
   useEffect(() => {
@@ -158,6 +162,13 @@ const App: React.FC = () => {
     } finally {
       setLoaded(true);
     }
+    // Launched from a jump-list task: run it now that the settings are in
+    try {
+      const command = await window.electronAPI?.takeLaunchCommand?.();
+      if (command) runOutsideCommand(command);
+    } catch (error) {
+      log.error('Failed to read the launch command:', error);
+    }
   };
 
   const finishWelcome = async (layout: AppSettings['layout']) => {
@@ -178,13 +189,12 @@ const App: React.FC = () => {
     notificationService.setSettings(newSettings);
   };
 
-  /** Listens for tray menu actions; returns a function that stops listening. */
+  /** Listens for tray, taskbar and notification actions; returns a function that stops listening. */
   const subscribeToTray = (): (() => void) => {
     const api = window.electronAPI;
     if (!api) return () => {};
     const unsubscribers = [
-      api.onTrayStartSession(startFromOutside),
-      api.onGlobalShortcutStartSession(startFromOutside),
+      api.onTimerCommand(runOutsideCommand),
       api.onTrayOpenSettings(() => setSettingsOpen(true)),
       api.onTrayOpenHistory(() => setHistoryOpen(true)),
     ];

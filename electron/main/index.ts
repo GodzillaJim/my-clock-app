@@ -12,6 +12,7 @@ import {
   session,
   dialog,
   powerMonitor,
+  nativeTheme,
 } from 'electron';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -32,6 +33,22 @@ import { buildIssueUrl } from './reportProblem';
 import pkg from '../../package.json';
 import { onceEver } from './once';
 import { savedCloseAction } from './closeAction';
+import {
+  commandFromArgv,
+  jumpListTasks,
+  sessionControls,
+  statusLine,
+  taskbarProgress,
+  thumbnailControls,
+  windowTitle,
+  type Glyph,
+} from './sessionControls';
+import { glyphBitmap } from './glyphs';
+import {
+  IDLE_STATUS,
+  type TimerCommand,
+  type TimerStatus,
+} from '../../src/features/timer/commands';
 
 const log = createLogger('main');
 
@@ -135,11 +152,16 @@ app.whenReady().then(() => {
   );
 
   createWindow();
+  setUpJumpList();
 });
 
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let isQuitting = false;
+/** The focus timer as the renderer last reported it. */
+let timerStatus: TimerStatus = IDLE_STATUS;
+/** A jump-list task that started the app, handed to the renderer once it asks. */
+let launchCommand: TimerCommand | null = commandFromArgv(process.argv);
 const preload = path.join(__dirname, '../preload/index.cjs');
 
 function getIconPath(iconName: string): string {
@@ -152,8 +174,7 @@ function getIconPath(iconName: string): string {
   }
 }
 
-// TODO(#65): show a distinct tray icon while a session is active
-function createTrayIcon(_isActive: boolean = false): Electron.NativeImage {
+function createTrayIcon(): Electron.NativeImage {
   // Use .ico for Windows tray (better support), .png for others
   const iconName = process.platform === 'win32' ? 'hour_glass.ico' : 'hour_glass.png';
   const iconPath = getIconPath(iconName);
@@ -169,97 +190,117 @@ function createAppIcon(): Electron.NativeImage {
   return nativeImage.createFromPath(iconPath);
 }
 
-function updateTrayIcon(isActive: boolean = false) {
-  if (tray) {
-    // Use the proper tray icon instead of empty one
-    const trayIcon = createTrayIcon(isActive);
-    tray.setImage(trayIcon);
-  }
+function showWindow() {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
 }
 
-function updateWindowTitle(status: string) {
-  if (win) {
-    win.setTitle(`Focus Sessions - ${status}`);
-  }
+/** Asks the renderer to run a timer command; it decides what that means right now. */
+function sendCommand(command: TimerCommand) {
+  if (win && !win.isDestroyed()) win.webContents.send('timer-command', command);
 }
 
-function createTray() {
-  // Create a proper tray icon
-  const trayIcon = createTrayIcon(false);
-  tray = new Tray(trayIcon);
-
-  const contextMenu = Menu.buildFromTemplate([
-    {
-      label: 'Focus Sessions',
-      type: 'normal',
-      enabled: false,
-    },
+/** The tray menu: the timer's state and controls first, then the window and the app. */
+function trayMenu(): Electron.Menu {
+  return Menu.buildFromTemplate([
+    { label: `Focus Sessions: ${statusLine(timerStatus)}`, enabled: false },
+    { type: 'separator' },
+    ...sessionControls(timerStatus).map(
+      ({ command, label }): Electron.MenuItemConstructorOptions => ({
+        label,
+        click: () => sendCommand(command),
+      }),
+    ),
     { type: 'separator' },
     {
-      label: 'Show/Hide Window',
-      type: 'normal',
-      click: () => {
-        if (win) {
-          if (win.isVisible()) {
-            win.hide();
-          } else {
-            if (win.isMinimized()) win.restore();
-            win.show();
-            win.focus();
-          }
-        }
-      },
-    },
-    {
-      label: 'Start Focus Session',
-      type: 'normal',
-      click: () => {
-        if (win) {
-          win.webContents.send('tray-start-session');
-          if (win.isMinimized()) win.restore();
-          win.show();
-          win.focus();
-        }
-      },
-    },
-    { type: 'separator' },
-    {
-      label: 'Settings',
-      type: 'normal',
-      click: () => {
-        if (win) {
-          win.webContents.send('tray-open-settings');
-          if (win.isMinimized()) win.restore();
-          win.show();
-          win.focus();
-        }
-      },
+      label: 'Show or hide the window',
+      click: () => (win?.isVisible() ? win.hide() : showWindow()),
     },
     {
       label: 'History',
-      type: 'normal',
       click: () => {
-        if (win) {
-          win.webContents.send('tray-open-history');
-          if (win.isMinimized()) win.restore();
-          win.show();
-          win.focus();
-        }
+        win?.webContents.send('tray-open-history');
+        showWindow();
+      },
+    },
+    {
+      label: 'Settings',
+      click: () => {
+        win?.webContents.send('tray-open-settings');
+        showWindow();
       },
     },
     { type: 'separator' },
     {
       label: 'Quit',
-      type: 'normal',
       click: () => {
         isQuitting = true;
         app.quit();
       },
     },
   ]);
+}
 
-  tray.setToolTip('Focus Sessions');
-  tray.setContextMenu(contextMenu);
+const glyphImages = new Map<string, Electron.NativeImage>();
+
+/** A thumbnail-button symbol, light or dark to suit the taskbar. */
+function glyphImage(glyph: Glyph): Electron.NativeImage {
+  const dark = nativeTheme.shouldUseDarkColorsForSystemIntegratedUI;
+  const key = `${glyph}:${dark}`;
+  let image = glyphImages.get(key);
+  if (!image) {
+    const rgb: [number, number, number] = dark ? [250, 250, 250] : [32, 32, 32];
+    // Drawn at 32 px for 200% displays; Windows scales it down for smaller ones
+    image = nativeImage.createFromBitmap(glyphBitmap(glyph, 32, rgb), {
+      width: 32,
+      height: 32,
+      scaleFactor: 2,
+    });
+    glyphImages.set(key, image);
+  }
+  return image;
+}
+
+/** Shows the timer outside the window: tray, taskbar button and window title. */
+function applyTimerStatus() {
+  if (tray) {
+    tray.setToolTip(windowTitle(timerStatus));
+    tray.setContextMenu(trayMenu());
+  }
+  if (!win || win.isDestroyed()) return;
+  win.setTitle(windowTitle(timerStatus));
+  const { progress, mode } = taskbarProgress(timerStatus);
+  win.setProgressBar(progress, { mode });
+  if (process.platform === 'win32') {
+    win.setThumbarButtons(
+      thumbnailControls(timerStatus).map(({ command, label, glyph }) => ({
+        tooltip: label,
+        icon: glyphImage(glyph),
+        click: () => sendCommand(command),
+      })),
+    );
+  }
+}
+
+/**
+ * The taskbar button's jump list: start focus or a break without opening the
+ * window. Each task launches the app again with a flag; the single-instance
+ * lock hands it to the running app (`second-instance`) or, if none is
+ * running, this one starts with it (`launchCommand`).
+ */
+function setUpJumpList() {
+  // Tests share the real app's taskbar identity; they must not replace its jump list
+  if (process.platform !== 'win32' || process.env.NODE_ENV === 'test') return;
+  // Unpackaged, electron.exe needs the app's folder before the flag
+  const baseArgs = process.defaultApp ? [process.env.APP_ROOT!] : [];
+  app.setUserTasks(jumpListTasks(process.execPath, baseArgs));
+}
+
+function createTray() {
+  tray = new Tray(createTrayIcon());
+  applyTimerStatus();
 
   tray.on('click', () => {
     if (win) {
@@ -285,16 +326,12 @@ function setupGlobalShortcuts() {
 
   // Ctrl+Shift+Alt+S rather than Ctrl+Shift+S: a global shortcut captures the chord in every
   // other app, and Ctrl+Shift+S is Save As almost everywhere.
-  globalShortcut.register('CommandOrControl+Shift+Alt+S', () => {
-    if (win) {
-      win.webContents.send('global-shortcut-start-session');
-    }
-  });
+  globalShortcut.register('CommandOrControl+Shift+Alt+S', () => sendCommand('start-focus'));
 }
 
 async function createWindow() {
   win = new BrowserWindow({
-    title: 'Focus Sessions - Ready to Focus',
+    title: windowTitle(IDLE_STATUS),
     width: 1000,
     height: 800,
     minWidth: 600,
@@ -331,6 +368,10 @@ async function createWindow() {
       }
     }
   });
+  // Thumbnail buttons belong to the taskbar button, which a hidden window doesn't have
+  win.on('show', applyTimerStatus);
+  // Thumbnail symbols follow the taskbar between light and dark
+  nativeTheme.on('updated', applyTimerStatus);
 
   // Closing hides the window to the tray, unless the user chose to quit instead
   win.on('close', (event) => {
@@ -431,13 +472,12 @@ app.on('will-quit', () => {
   globalShortcut.unregisterAll();
 });
 
-app.on('second-instance', () => {
-  if (win) {
-    // Focus on the main window if the user tried to open another
-    if (win.isMinimized()) win.restore();
-    win.show();
-    win.focus();
-  }
+app.on('second-instance', (_event, argv) => {
+  // A jump-list task: run it without bringing the window up
+  const command = commandFromArgv(argv);
+  if (command) sendCommand(command);
+  // Opening the app again shows the one already running
+  else showWindow();
 });
 
 app.on('activate', () => {
@@ -450,31 +490,16 @@ app.on('activate', () => {
   }
 });
 
-// IPC handlers for tray and session management
-handle('minimize-to-tray', () => {
-  if (win) {
-    win.hide();
-  }
+// The renderer owns the timer and reports each change
+handle('timer:status', (status) => {
+  timerStatus = status;
+  applyTimerStatus();
 });
 
-handle('show-window', () => {
-  if (win) {
-    if (win.isMinimized()) win.restore();
-    win.show();
-    win.focus();
-  }
-});
-
-handle('update-tray-status', (status) => {
-  if (tray) {
-    tray.setToolTip(`Focus Sessions - ${status}`);
-    // Update icon based on status
-    const isActive = status.toLowerCase().includes('running');
-    updateTrayIcon(isActive);
-  }
-
-  // Also update window title
-  updateWindowTitle(status);
+handle('app:takeLaunchCommand', () => {
+  const command = launchCommand;
+  launchCommand = null;
+  return command;
 });
 
 // Report a problem: show the log file and open a pre-filled GitHub issue to attach it to
@@ -489,34 +514,29 @@ handle('app:reportProblem', async () => {
   );
 });
 
-handle('session-notification', ({ title, body }) => {
-  const notificationOptions: Electron.NotificationConstructorOptions = {
+/** The notification on screen, kept so its button and click events still arrive. */
+let shownNotification: Notification | null = null;
+
+handle('session-notification', ({ title, body, actions = [], sticky = false }) => {
+  const notification = new Notification({
     title,
     body,
     icon: getIconPath('hour_glass.png'),
     urgency: 'critical',
-  };
-
-  // On Windows, use toastXml with scenario="alarm" to break through Focus Assist / fullscreen
-  if (process.platform === 'win32') {
-    const escapeXml = (s: string) =>
-      s.replace(
-        /[&<>"']/g,
-        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c] || c,
-      );
-    notificationOptions.toastXml = `
-      <toast scenario="alarm" activationType="protocol">
-        <visual>
-          <binding template="ToastGeneric">
-            <text>${escapeXml(title)}</text>
-            <text>${escapeXml(body)}</text>
-          </binding>
-        </visual>
-        <audio src="ms-winsoundevent:Notification.Default"/>
-      </toast>`;
-  }
-
-  const notification = new Notification(notificationOptions);
+    // Waiting for the user: stays until they answer, rather than slipping into Action Center
+    timeoutType: sticky ? 'never' : 'default',
+    actions: actions.map(({ label }) => ({ type: 'button', text: label })),
+  });
+  notification.on('action', (details) => {
+    const action = actions[details.actionIndex];
+    if (action) sendCommand(action.command);
+  });
+  notification.on('click', showWindow);
+  notification.on('close', () => {
+    if (shownNotification === notification) shownNotification = null;
+  });
+  shownNotification?.close();
+  shownNotification = notification;
   notification.show();
 
   // Flash taskbar as additional visual cue when window is not focused
