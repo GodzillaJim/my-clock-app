@@ -83,7 +83,8 @@ or `electron/main/logger.ts` (main); `console.*` is a lint error.
 ### Build an installer
 
 ```bash
-npm run dist    # NSIS installer + portable .exe in release/<version>/
+npm run dist      # NSIS installer + portable .exe in release/<version>/, nothing published
+npm run release   # check, bump, build, tag and publish a GitHub Release (docs/releasing.md)
 ```
 
 ## Checks
@@ -124,21 +125,22 @@ formatting and lint issues are caught before they reach a commit. Bypass in an e
 
 ## Scripts
 
-| Command                   | Description                                                                                 |
-| ------------------------- | ------------------------------------------------------------------------------------------- |
-| `npm run dev`             | Run the app in development with hot reload                                                  |
-| `npm run check`           | Typecheck, lint, format check, knip, all tests and production build — run before every push |
-| `npm run typecheck`       | TypeScript type check                                                                       |
-| `npm run lint`            | ESLint with zero warnings allowed                                                           |
-| `npm run format`          | Format everything with Prettier (`format:check` only checks)                                |
-| `npm run knip`            | Find unused files, dependencies and exports                                                 |
-| `npm test`                | Unit tests, then e2e tests                                                                  |
-| `npm run test:unit`       | Unit tests only (jsdom) — fast, no build                                                    |
-| `npm run test:e2e`        | Build in test mode, then e2e tests against the real Electron app                            |
-| `npm run build`           | Typecheck, build and package for Windows                                                    |
-| `npm run dist`            | Same as `build`, never publishes                                                            |
-| `npm run preview`         | Preview the renderer build in a browser                                                     |
-| `npm run release:version` | Bump version, update CHANGELOG.md and tag from Conventional Commits                         |
+| Command                   | Description                                                                                    |
+| ------------------------- | ---------------------------------------------------------------------------------------------- |
+| `npm run dev`             | Run the app in development with hot reload                                                     |
+| `npm run check`           | Typecheck, lint, format check, knip, all tests and production build — run before every push    |
+| `npm run typecheck`       | TypeScript type check                                                                          |
+| `npm run lint`            | ESLint with zero warnings allowed                                                              |
+| `npm run format`          | Format everything with Prettier (`format:check` only checks)                                   |
+| `npm run knip`            | Find unused files, dependencies and exports                                                    |
+| `npm test`                | Unit tests, then e2e tests                                                                     |
+| `npm run test:unit`       | Unit tests only (jsdom) — fast, no build                                                       |
+| `npm run test:e2e`        | Build in test mode, then e2e tests against the real Electron app                               |
+| `npm run build`           | Typecheck, build and package for Windows                                                       |
+| `npm run dist`            | Same as `build`, never publishes                                                               |
+| `npm run preview`         | Preview the renderer build in a browser                                                        |
+| `npm run release:version` | Bump version, update CHANGELOG.md and tag from Conventional Commits                            |
+| `npm run release`         | Cut a release: checks, version bump, build, tag and GitHub Release ([docs](docs/releasing.md)) |
 
 ## Project structure
 
