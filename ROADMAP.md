@@ -132,7 +132,7 @@ _Exit criteria: Design review and a WCAG 2.1 AA audit both pass; the first-run e
 - [x] [#60](https://github.com/GodzillaJim/my-clock-app/issues/60) first-run onboarding and empty states
 - [x] [#61](https://github.com/GodzillaJim/my-clock-app/issues/61) simplify and group settings
 - [x] [#62](https://github.com/GodzillaJim/my-clock-app/issues/62) micro-interactions with reduced-motion support
-- [ ] [#63](https://github.com/GodzillaJim/my-clock-app/issues/63) WCAG 2.1 AA pass
+- [x] [#63](https://github.com/GodzillaJim/my-clock-app/issues/63) WCAG 2.1 AA pass
 - [x] [#64](https://github.com/GodzillaJim/my-clock-app/issues/64) shortcut overlay / command palette
 - [ ] [#65](https://github.com/GodzillaJim/my-clock-app/issues/65) Windows-native integration
 - [x] [#99](https://github.com/GodzillaJim/my-clock-app/issues/99) visible tool switcher in the Zen layout

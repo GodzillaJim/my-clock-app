@@ -164,6 +164,10 @@ test/                 # e2e tests (Playwright driving Electron) and main-process
 Electron 45 · React 19 · TypeScript (strict) · MUI 9 · Vite 8 · better-sqlite3 · Vitest + Testing Library ·
 Playwright (Electron e2e) · knip · electron-builder (NSIS)
 
+## Accessibility
+
+The app targets WCAG 2.1 AA in light and dark. axe-core, a contrast test over the design tokens and a keyboard-only run check it on every `npm run check`; [docs/accessibility.md](docs/accessibility.md) lists what is automated, what was checked by hand and the known gaps.
+
 ## Security
 
 The renderer is sandboxed with a strict CSP and reaches the main process only through a typed, schema-validated IPC contract. See [docs/security.md](docs/security.md) for the Electron checklist review, findings and accepted risks.

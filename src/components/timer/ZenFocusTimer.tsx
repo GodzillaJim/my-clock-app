@@ -96,9 +96,9 @@ export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({ settings, onRunnin
         ...revealStyles(isRunning),
       }}
     >
+      {/* Read out by the app's timer announcement instead (FocusTimerContext) */}
       <Typography
         component="p"
-        aria-live="polite"
         sx={{
           ...typography.label,
           mb: 4,

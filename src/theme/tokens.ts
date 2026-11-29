@@ -72,7 +72,7 @@ export interface ColorScheme {
 const light: ColorScheme = {
   mode: 'light',
   primary: {
-    main: '#B25634', // terracotta 0.56 0.13 40
+    main: '#AD512F', // terracotta 0.545 0.13 40 (4.5:1 as text on every light surface)
     dark: '#9E4421', // 0.50 0.13 40
     light: '#D28A69', // 0.70 0.10 45
     contrastText: '#FEFBF8', // 0.99 0.005 75
@@ -127,7 +127,7 @@ const light: ColorScheme = {
     thumb: '#C3BDB6', // 0.80 0.012 70
     thumbHover: '#A39D97', // 0.70 0.012 70
   },
-  focusRing: '#B25634',
+  focusRing: '#AD512F',
 };
 
 const dark: ColorScheme = {
