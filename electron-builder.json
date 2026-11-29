@@ -4,6 +4,7 @@
   "productName": "Focus Sessions",
   "copyright": "Copyright © 2025-2026 Jimna Njoroge",
   "asar": true,
+  "electronLanguages": ["en-US"],
   "asarUnpack": ["node_modules/better-sqlite3/**"],
   "electronFuses": {
     "runAsNode": false,
@@ -42,7 +43,12 @@
         "arch": ["x64"]
       }
     ],
-    "artifactName": "${productName}_${version}.${ext}"
+    "artifactName": "FocusSessions-Setup-${version}.${ext}"
+  },
+  "publish": {
+    "provider": "github",
+    "owner": "GodzillaJim",
+    "repo": "my-clock-app"
   },
   "nsis": {
     "oneClick": false,
@@ -59,6 +65,6 @@
     "include": "build/installer.nsh"
   },
   "portable": {
-    "artifactName": "${productName}_${version}_portable.${ext}"
+    "artifactName": "FocusSessions-${version}-portable.${ext}"
   }
 }

@@ -146,7 +146,7 @@ _Exit criteria: Design review and a WCAG 2.1 AA audit both pass; the first-run e
 
 _Exit criteria: One local command produces a published, auto-updating Windows release._
 
-- [ ] [#66](https://github.com/GodzillaJim/my-clock-app/issues/66) local release script publishing to GitHub Releases
+- [x] [#66](https://github.com/GodzillaJim/my-clock-app/issues/66) local release script publishing to GitHub Releases
 - [ ] [#67](https://github.com/GodzillaJim/my-clock-app/issues/67) auto-update from GitHub Releases
 - [ ] [#68](https://github.com/GodzillaJim/my-clock-app/issues/68) code signing
 - [ ] [#69](https://github.com/GodzillaJim/my-clock-app/issues/69) installer data-retention choice and upgrade-in-place test
