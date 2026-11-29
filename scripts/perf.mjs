@@ -43,8 +43,7 @@ function measureBundle() {
   };
 }
 
-async function launchOnce() {
-  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'focus-perf-'));
+async function launch(userData) {
   const started = performance.now();
   const app = await electron.launch({
     args: [path.join(root, 'dist-electron', 'main', 'index.js')],
@@ -52,17 +51,27 @@ async function launchOnce() {
     env: { ...process.env, FOCUS_USER_DATA_DIR: userData },
   });
   const page = await app.firstWindow();
-  await page.getByText('READY', { exact: true }).waitFor({ timeout: 30000 });
-  const startMs = Math.round(performance.now() - started);
-  return { app, startMs, userData };
+  return { app, page, started };
 }
 
+/**
+ * Cold starts as a returning user has them: to the timer, ready to start. The
+ * profile is set up first by an untimed launch that gets past the welcome a
+ * first launch shows.
+ */
 async function measureRuntime() {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'focus-perf-'));
+  const first = await launch(userData);
+  await first.page.getByRole('button', { name: 'Get started' }).click({ timeout: 30000 });
+  await first.page.getByTestId('timer-status').waitFor({ timeout: 30000 });
+  await first.app.close();
+
   const starts = [];
   let idleMemoryMb = 0;
   for (let run = 1; run <= STARTUP_RUNS; run++) {
-    const { app, startMs, userData } = await launchOnce();
-    starts.push(startMs);
+    const { app, page, started } = await launch(userData);
+    await page.getByTestId('timer-status').waitFor({ timeout: 30000 });
+    starts.push(Math.round(performance.now() - started));
     if (run === STARTUP_RUNS) {
       await new Promise((r) => setTimeout(r, IDLE_SETTLE_MS));
       const metrics = await app.evaluate(({ app: electronApp }) => electronApp.getAppMetrics());
@@ -74,8 +83,8 @@ async function measureRuntime() {
       );
     }
     await app.close();
-    fs.rmSync(userData, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   }
+  fs.rmSync(userData, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   return { coldStartMs: median(starts), coldStartRunsMs: starts, idleMemoryMb };
 }
 
