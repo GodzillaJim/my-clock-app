@@ -10,7 +10,7 @@ import {
 } from '@mui/material';
 import { History, Settings } from '@mui/icons-material';
 import { buildAppTheme } from './theme/buildAppTheme';
-import { cssVariables } from './theme/tokens';
+import { cssVariables, motion, motionKeyframes } from './theme/tokens';
 import { ZenFocusTimer } from './components/timer/ZenFocusTimer';
 import { ZenCountdownTimer } from './components/timer/ZenCountdownTimer';
 import { ZenStopwatch } from './components/timer/ZenStopwatch';
@@ -132,9 +132,11 @@ const App: React.FC = () => {
 
   // Follows the system colour scheme live when the theme setting is "system"
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
+  // Windows' "Animation effects" off: nothing in the app moves
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const theme = useMemo(
-    () => buildAppTheme({ theme: settings.theme }, prefersDark),
-    [settings.theme, prefersDark],
+    () => buildAppTheme({ theme: settings.theme }, prefersDark, reducedMotion),
+    [settings.theme, prefersDark, reducedMotion],
   );
 
   const initializeApp = async () => {
@@ -252,7 +254,7 @@ const App: React.FC = () => {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       {/* The active scheme as --fs-* variables, for CSS and DOM outside the theme */}
-      <GlobalStyles styles={{ ':root': cssVariables(theme.tokens) }} />
+      <GlobalStyles styles={{ ':root': cssVariables(theme.tokens), ...motionKeyframes }} />
       <Box
         sx={{
           minHeight: '100vh',
@@ -271,106 +273,111 @@ const App: React.FC = () => {
         <Suspense fallback={null}>
           {welcoming && <WelcomeScreen settings={settings} onDone={finishWelcome} />}
 
-          {/* Render layout based on settings */}
-          {showLayout && settings.layout === 'commandCenter' && (
-            <CommandCenterLayout
-              settings={settings}
-              onOpenSettings={() => setSettingsOpen(true)}
-              onOpenHistory={() => setHistoryOpen(true)}
-            />
-          )}
+          {/* The saved layout; it fades in on launch, after the welcome and on a change */}
+          {showLayout && (
+            <Box key={settings.layout} sx={{ animation: motion.enter }}>
+              {settings.layout === 'commandCenter' && (
+                <CommandCenterLayout
+                  settings={settings}
+                  onOpenSettings={() => setSettingsOpen(true)}
+                  onOpenHistory={() => setHistoryOpen(true)}
+                />
+              )}
 
-          {showLayout && settings.layout === 'dashboard' && (
-            <DashboardLayout
-              settings={settings}
-              onOpenSettings={() => setSettingsOpen(true)}
-              onOpenHistory={() => setHistoryOpen(true)}
-              onReportProblem={reportProblem}
-              onShowShortcuts={() => setShortcutsOpen(true)}
-              currentTool={currentTool}
-              onToolChange={setCurrentTool}
-            />
-          )}
+              {settings.layout === 'dashboard' && (
+                <DashboardLayout
+                  settings={settings}
+                  onOpenSettings={() => setSettingsOpen(true)}
+                  onOpenHistory={() => setHistoryOpen(true)}
+                  onReportProblem={reportProblem}
+                  onShowShortcuts={() => setShortcutsOpen(true)}
+                  currentTool={currentTool}
+                  onToolChange={setCurrentTool}
+                />
+              )}
 
-          {showLayout && settings.layout === 'zen' && (
-            <Box
-              sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                minHeight: '100vh',
-                p: 4,
-                pb: 10,
-                position: 'relative',
-                ...revealStyles(
-                  [timer.isRunning, countdownRunning, stopwatchRunning][currentTool] ?? false,
-                ),
-              }}
-            >
-              {/* Below any recovery banner, which floats over the top centre */}
-              <Box
-                className={REVEAL}
-                sx={{ position: 'absolute', top: 16, right: 16, display: 'flex', gap: 0.5 }}
-              >
-                <Tooltip title="History (Ctrl+H)">
-                  <IconButton
-                    aria-label="History"
-                    aria-keyshortcuts="Control+H"
-                    onClick={() => setHistoryOpen(true)}
-                    size="small"
-                    sx={{ color: 'text.secondary' }}
-                  >
-                    <History fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Settings (Ctrl+S)">
-                  <IconButton
-                    aria-label="Settings"
-                    aria-keyshortcuts="Control+S"
-                    onClick={() => setSettingsOpen(true)}
-                    size="small"
-                    sx={{ color: 'text.secondary' }}
-                  >
-                    <Settings fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              </Box>
-
-              {/* The timers stay mounted while hidden, so a running countdown or stopwatch
-                  keeps going when you look at another tool */}
-              {[
-                <ZenFocusTimer key="focus" settings={settings} />,
-                <ZenCountdownTimer
-                  key="timer"
-                  timeFormat={settings.timeFormat}
-                  showEndTime={settings.showSessionEndTime}
-                  onRunningStateChange={setCountdownRunning}
-                />,
-                <ZenStopwatch key="stopwatch" onRunningStateChange={setStopwatchRunning} />,
-              ].map((view, tool) => (
+              {settings.layout === 'zen' && (
                 <Box
-                  key={tool}
-                  role="tabpanel"
-                  id={toolPanelId(tool)}
-                  aria-labelledby={toolTabId(tool)}
-                  hidden={currentTool !== tool}
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: '100vh',
+                    p: 4,
+                    pb: 10,
+                    position: 'relative',
+                    ...revealStyles(
+                      [timer.isRunning, countdownRunning, stopwatchRunning][currentTool] ?? false,
+                    ),
+                  }}
                 >
-                  {view}
-                </Box>
-              ))}
+                  {/* Below any recovery banner, which floats over the top centre */}
+                  <Box
+                    className={REVEAL}
+                    sx={{ position: 'absolute', top: 16, right: 16, display: 'flex', gap: 0.5 }}
+                  >
+                    <Tooltip title="History (Ctrl+H)">
+                      <IconButton
+                        aria-label="History"
+                        aria-keyshortcuts="Control+H"
+                        onClick={() => setHistoryOpen(true)}
+                        size="small"
+                        sx={{ color: 'text.secondary' }}
+                      >
+                        <History fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Settings (Ctrl+S)">
+                      <IconButton
+                        aria-label="Settings"
+                        aria-keyshortcuts="Control+S"
+                        onClick={() => setSettingsOpen(true)}
+                        size="small"
+                        sx={{ color: 'text.secondary' }}
+                      >
+                        <Settings fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
 
-              <Box
-                className={REVEAL}
-                sx={{
-                  position: 'absolute',
-                  bottom: 24,
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                }}
-              >
-                <ToolSwitcher value={currentTool} onChange={setCurrentTool} />
-              </Box>
+                  {/* The timers stay mounted while hidden, so a running countdown or stopwatch
+                  keeps going when you look at another tool */}
+                  {[
+                    <ZenFocusTimer key="focus" settings={settings} />,
+                    <ZenCountdownTimer
+                      key="timer"
+                      timeFormat={settings.timeFormat}
+                      showEndTime={settings.showSessionEndTime}
+                      onRunningStateChange={setCountdownRunning}
+                    />,
+                    <ZenStopwatch key="stopwatch" onRunningStateChange={setStopwatchRunning} />,
+                  ].map((view, tool) => (
+                    <Box
+                      key={tool}
+                      role="tabpanel"
+                      id={toolPanelId(tool)}
+                      aria-labelledby={toolTabId(tool)}
+                      hidden={currentTool !== tool}
+                      sx={{ animation: motion.swap }}
+                    >
+                      {view}
+                    </Box>
+                  ))}
+
+                  <Box
+                    className={REVEAL}
+                    sx={{
+                      position: 'absolute',
+                      bottom: 24,
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                    }}
+                  >
+                    <ToolSwitcher value={currentTool} onChange={setCurrentTool} />
+                  </Box>
+                </Box>
+              )}
             </Box>
           )}
 

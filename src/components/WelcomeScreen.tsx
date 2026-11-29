@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Box, Button, FormControlLabel, Radio, RadioGroup, Typography } from '@mui/material';
 import type { AppSettings } from '@/features/timer/types';
 import { LAYOUTS } from '@/features/layouts';
-import { typography } from '@/theme/tokens';
+import { motion, typography } from '@/theme/tokens';
 import { Key } from './Key';
 
 interface WelcomeScreenProps {
@@ -61,7 +61,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ settings, onDone }
         py: 4,
       }}
     >
-      <Box sx={{ width: '100%', maxWidth: 560 }}>
+      <Box sx={{ width: '100%', maxWidth: 560, animation: motion.enter }}>
         <Typography
           id="welcome-heading"
           variant="h4"

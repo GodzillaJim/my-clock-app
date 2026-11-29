@@ -40,7 +40,8 @@ export const ControlRow: React.FC<{ primary: React.ReactNode; secondary?: React.
       alignItems: 'center',
     }}
   >
-    <Box sx={{ gridColumn: 2 }}>{primary}</Box>
+    {/* A new primary control (Start, Pause, Resume) fades in where the last one was */}
+    <Box sx={{ gridColumn: 2, '& > *': { animation: motion.swap } }}>{primary}</Box>
     {secondary && (
       <Box className={REVEAL} sx={{ gridColumn: 3, display: 'flex', gap: 0.5 }}>
         {secondary}

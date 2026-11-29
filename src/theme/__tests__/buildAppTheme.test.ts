@@ -23,4 +23,18 @@ describe('buildAppTheme', () => {
       expect(theme.palette.background.default).toBe(scheme.surface.page);
     }
   });
+
+  it('moves only when the system allows it', () => {
+    const moving = buildAppTheme({ theme: 'light' }, false);
+    expect(moving.transitions.create('opacity')).toContain('opacity');
+    expect(moving.transitions.duration.enteringScreen).toBeGreaterThan(0);
+    const pressed = moving.components!.MuiButton!.styleOverrides!.root as Record<string, unknown>;
+    expect(pressed['&:active:not(.Mui-disabled)']).toEqual({ transform: 'scale(0.97)' });
+
+    const still = buildAppTheme({ theme: 'light' }, false, true);
+    expect(still.transitions.create('opacity')).toBe('none');
+    expect(Object.values(still.transitions.duration).every((d) => d === 0)).toBe(true);
+    const root = still.components!.MuiButton!.styleOverrides!.root as Record<string, unknown>;
+    expect(root['&:active:not(.Mui-disabled)']).toBeUndefined();
+  });
 });

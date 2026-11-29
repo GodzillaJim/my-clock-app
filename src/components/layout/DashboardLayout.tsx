@@ -7,6 +7,10 @@ import { ZenCountdownTimer } from '../timer/ZenCountdownTimer';
 import { ZenStopwatch } from '../timer/ZenStopwatch';
 import { ChallengesView } from '../challenges';
 import { AppSettings } from '@/features/timer/types';
+import { motion } from '@/theme/tokens';
+
+/** A tool fades in as it is chosen (an animation restarts when a hidden panel is shown). */
+const panel = { animation: motion.swap };
 
 interface DashboardLayoutProps {
   settings: AppSettings;
@@ -66,21 +70,21 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         >
           {/* The timers stay mounted while hidden, so a running countdown or stopwatch
               keeps going when you look at another tool */}
-          <Box hidden={currentTool !== 0} sx={{ width: '100%', maxWidth: 500 }}>
+          <Box hidden={currentTool !== 0} sx={{ ...panel, width: '100%', maxWidth: 500 }}>
             <ZenFocusTimer settings={settings} />
           </Box>
-          <Box hidden={currentTool !== 1} sx={{ width: '100%', maxWidth: 500 }}>
+          <Box hidden={currentTool !== 1} sx={{ ...panel, width: '100%', maxWidth: 500 }}>
             <ZenCountdownTimer
               timeFormat={settings.timeFormat}
               showEndTime={settings.showSessionEndTime}
             />
           </Box>
-          <Box hidden={currentTool !== 2} sx={{ width: '100%', maxWidth: 500 }}>
+          <Box hidden={currentTool !== 2} sx={{ ...panel, width: '100%', maxWidth: 500 }}>
             <ZenStopwatch />
           </Box>
           {currentTool === 3 && (
             // A list reads from the top, unlike the timers, which sit in the middle
-            <Box sx={{ width: '100%', maxWidth: 600, alignSelf: 'flex-start', pt: 2 }}>
+            <Box sx={{ ...panel, width: '100%', maxWidth: 600, alignSelf: 'flex-start', pt: 2 }}>
               <ChallengesView />
             </Box>
           )}
