@@ -424,6 +424,8 @@ async function createWindow() {
     if (isExternalLink(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  // Test runs play no sound on the desktop they share (see isTestRun)
+  if (process.env.NODE_ENV === 'test') win.webContents.setAudioMuted(true);
   watchRendererHealth(win);
   forwardPowerEvents(powerMonitor, win, log);
 
@@ -593,7 +595,22 @@ handle('update:install', () => updates?.install() ?? false);
 /** The notification on screen, kept so its button and click events still arrive. */
 let shownNotification: Notification | null = null;
 
+/**
+ * Test runs (NODE_ENV=test) share the desktop with the person's own copy of the
+ * app: they show no Windows notifications and play no sound. Notifications are
+ * kept here instead, for the e2e suite to read.
+ */
+const isTestRun = process.env.NODE_ENV === 'test';
+const testNotifications: unknown[] = [];
+if (isTestRun) {
+  (globalThis as { __focusNotifications?: unknown[] }).__focusNotifications = testNotifications;
+}
+
 handle('session-notification', ({ title, body, actions = [], sticky = false }) => {
+  if (isTestRun) {
+    testNotifications.push({ title, body, actions, sticky });
+    return;
+  }
   const notification = new Notification({
     title,
     body,

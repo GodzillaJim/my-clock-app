@@ -69,7 +69,7 @@ Built with Electron, React and TypeScript, with all data stored locally in SQLit
   **Ctrl+Shift+Alt+S** starts (or resumes) a focus session
 - In-app shortcuts: **Space** starts, pauses and resumes the focus timer, **Ctrl+1–4** switch tool,
   **Ctrl+S** settings, **Ctrl+H** history, **Esc** closes dialogs, and **?** lists them all
-- Switching tools or layouts never interrupts a running session
+- Switching tools or layouts never interrupts a running session, countdown or stopwatch
 
 **Known gaps** (tracked on the roadmap): no auto-update or signed installer yet (milestone M5).
 
@@ -125,7 +125,9 @@ optimized dependency" error while Vitest re-bundles React/MUI; just run it again
 JavaScript, cold start or idle memory exceed the budgets in [docs/performance.md](docs/performance.md).
 
 The e2e suite launches the real Electron app against a throwaway profile in your temp directory; it
-never touches your own Focus Sessions data, and works while the app is open.
+never touches your own Focus Sessions data, and works while the app is open. Test runs show no
+Windows notifications and play no sound (`NODE_ENV=test`), so they don't interrupt a session you
+have running.
 
 A **pre-commit hook** (installed by `npm ci`) runs ESLint `--fix` and Prettier on staged files, so
 formatting and lint issues are caught before they reach a commit. Bypass in an emergency with

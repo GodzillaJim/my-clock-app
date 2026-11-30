@@ -434,6 +434,42 @@ if (process.platform === 'linux') {
       expect(url.href).toMatch(/^https:\/\/github\.com\/[^/]+\/[^/]+\/issues\/new\?/);
       expect(url.searchParams.get('body')).toMatch(/Focus Sessions \d+\.\d+\.\d+ · Electron/);
     });
+    test('the Timer and Stopwatch keep running through a layout change', async () => {
+      const panel = () => page.locator('[role="tabpanel"]:not([hidden])');
+      const chooseLayout = async (from: RegExp, to: RegExp) => {
+        await page.keyboard.press('Control+s');
+        await page.getByRole('tab', { name: 'Appearance' }).click();
+        await page.getByRole('combobox').filter({ hasText: from }).click();
+        await page.getByRole('option', { name: to }).click();
+        await page.getByRole('button', { name: 'Save changes' }).click();
+        await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      };
+
+      await page.keyboard.press('Control+2');
+      await panel().getByRole('button', { name: 'Start timer' }).click();
+      await page.keyboard.press('Control+3');
+      await panel()
+        .getByRole('button', { name: /^start$/i })
+        .click();
+
+      // Command Center shows neither tool; Dashboard shows both again, still running
+      await chooseLayout(/^Zen:/, /^Command Center/);
+      await page.getByRole('heading', { name: 'Your next session' }).waitFor();
+      await chooseLayout(/^Command Center:/, /^Dashboard/);
+      await page.getByRole('navigation', { name: 'Tools' }).waitFor();
+      await page.keyboard.press('Control+2');
+      // Hidden tools are out of the accessibility tree, so these find the one in view
+      await page.getByRole('button', { name: 'Pause', exact: true }).waitFor({ timeout: 10000 });
+      await page.getByRole('button', { name: 'Reset', exact: true }).click();
+      await page.keyboard.press('Control+3');
+      await page.getByRole('button', { name: 'Pause', exact: true }).waitFor({ timeout: 10000 });
+      await page.getByRole('button', { name: 'Reset', exact: true }).click();
+
+      await chooseLayout(/^Dashboard:/, /^Zen/);
+      await page.keyboard.press('Control+1');
+      await timerStatus(page, 'Ready').waitFor({ timeout: 10000 });
+    }, 60000);
+
     test('pauses a running session when the system goes to sleep', async () => {
       await page
         .getByRole('button', { name: /^Start (\d+m )?focus$/i })
@@ -446,6 +482,20 @@ if (process.platform === 'linux') {
       await page.getByRole('button', { name: 'Resume' }).waitFor({ timeout: 10000 });
       const log = fs.readFileSync(path.join(userDataDir, 'logs', 'main.log'), 'utf8');
       expect(log).toContain('System suspending');
+
+      // The notification reached main with its button and stays until answered. A test run
+      // keeps it instead of showing it, and plays no sound, so the desktop it shares stays quiet
+      const quiet = await electronApp.evaluate(({ BrowserWindow }) => ({
+        notifications: (globalThis as { __focusNotifications?: unknown[] }).__focusNotifications,
+        muted: BrowserWindow.getAllWindows()[0].webContents.isAudioMuted(),
+      }));
+      expect(quiet.muted).toBe(true);
+      expect(quiet.notifications?.at(-1)).toEqual({
+        title: 'Session paused',
+        body: "Your computer went to sleep, so the session paused. Resume when you're back.",
+        actions: [{ command: 'resume', label: 'Resume' }],
+        sticky: true,
+      });
 
       await page.getByRole('button', { name: 'Stop session' }).first().click();
       await timerStatus(page, 'Ready').waitFor({ timeout: 10000 });
