@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Box, Typography, Button, IconButton, Tooltip, Chip } from '@mui/material';
 import { PlayArrow, Pause, RestartAlt, Flag } from '@mui/icons-material';
 import { CircularTimerRing } from './CircularTimerRing';
-import { useStopwatch } from '@/features/timer/hooks/useToolTimers';
+import { useStopwatchTool } from '@/features/timer/ToolTimersContext';
 import { motion, typography } from '@/theme/tokens';
 import { ControlRow, revealStyles } from './ControlRow';
 
@@ -23,9 +23,9 @@ const formatTime = (milliseconds: number): string => {
     : `${pad(minutes)}:${pad(seconds)}.${pad(centis)}`;
 };
 
-/** View for the stopwatch tool; timing lives in `useStopwatch`. */
+/** View for the stopwatch tool; it runs app-wide (ToolTimersContext), so it survives this view. */
 export const ZenStopwatch: React.FC<ZenStopwatchProps> = ({ onRunningStateChange }) => {
-  const { isRunning, elapsedMs: time, laps, actions } = useStopwatch();
+  const { isRunning, elapsedMs: time, laps, actions } = useStopwatchTool();
 
   useEffect(() => {
     onRunningStateChange?.(isRunning);

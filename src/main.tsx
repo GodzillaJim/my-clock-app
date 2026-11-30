@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FocusTimerProvider, useFocusTimerContext } from './features/timer/FocusTimerContext';
+import { ToolTimersProvider } from './features/timer/ToolTimersContext';
 import { captureGlobalErrors } from './services/logger';
 
 import './index.css';
@@ -23,9 +24,11 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     {/* Last resort, for errors in the timer provider itself: only a reload helps */}
     <ErrorBoundary allowRetry={false}>
       <FocusTimerProvider>
-        <AppBoundary>
-          <App />
-        </AppBoundary>
+        <ToolTimersProvider>
+          <AppBoundary>
+            <App />
+          </AppBoundary>
+        </ToolTimersProvider>
       </FocusTimerProvider>
     </ErrorBoundary>
   </React.StrictMode>,

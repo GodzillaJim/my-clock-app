@@ -1,9 +1,10 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/App';
 import { services } from '@/services/domain';
 import { FocusTimerProvider } from '@/features/timer/FocusTimerContext';
+import { ToolTimersProvider } from '@/features/timer/ToolTimersContext';
 import { emptyDay, emptyLifetimeStats } from '@/features/stats/stats';
 import { localDate } from '@/lib/dates';
 
@@ -81,10 +82,25 @@ beforeEach(() => {
 
 afterEach(() => vi.clearAllMocks());
 
+// The views App loads on demand, compiled (and instrumented for coverage) before the tests run:
+// done during a test, it can take longer than any reasonable wait when the whole suite runs at once
+beforeAll(async () => {
+  await Promise.all([
+    import('../components/settings/FocusSettings'),
+    import('../components/history/HistoryView'),
+    import('../components/layout/DashboardLayout'),
+    import('../components/layout/CommandCenterLayout'),
+    import('../components/ShortcutsDialog'),
+    import('../components/WelcomeScreen'),
+  ]);
+}, 60000);
+
 const renderApp = () =>
   render(
     <FocusTimerProvider>
-      <App />
+      <ToolTimersProvider>
+        <App />
+      </ToolTimersProvider>
     </FocusTimerProvider>,
   );
 

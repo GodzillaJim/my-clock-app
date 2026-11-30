@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -10,7 +10,7 @@ import {
 } from '@mui/material';
 import { PlayArrow, Pause, RestartAlt, Add, Remove } from '@mui/icons-material';
 import { CircularTimerRing } from './CircularTimerRing';
-import { useCountdown } from '@/features/timer/hooks/useToolTimers';
+import { useCountdownTool } from '@/features/timer/ToolTimersContext';
 import { formatClock } from '@/features/timer/engine/format';
 import { formatTime, type AppSettings } from '@/features/timer/types';
 import { motion, typography } from '@/theme/tokens';
@@ -25,14 +25,14 @@ interface ZenCountdownTimerProps {
 
 const PRESETS = [1, 5, 10, 15, 30, 60];
 
-/** View for the countdown tool; timing lives in `useCountdown`. */
+/** View for the countdown tool; it runs app-wide (ToolTimersContext), so it survives this view. */
 export const ZenCountdownTimer: React.FC<ZenCountdownTimerProps> = ({
   onRunningStateChange,
   timeFormat = '12h',
   showEndTime = true,
 }) => {
-  const [minutes, setMinutes] = useState(5);
-  const countdown = useCountdown();
+  const countdown = useCountdownTool();
+  const { minutes, setMinutes } = countdown;
   const { isActive, isRunning, isPaused, actions } = countdown;
 
   useEffect(() => {

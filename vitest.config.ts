@@ -15,6 +15,9 @@ export default defineConfig({
           include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.ts'],
           environment: 'jsdom',
           globals: true,
+          // A first render of a full MUI screen in jsdom, with coverage on and every file
+          // running at once, can pass 5 s on a busy machine; tests stay fast when it isn't
+          testTimeout: 15_000,
           setupFiles: [fileURLToPath(new URL('./src/__tests__/setup.ts', import.meta.url))],
           // Pre-bundle React/MUI up front: transforming the MUI icon barrel
           // file-by-file otherwise dominates run time.
@@ -59,10 +62,10 @@ export default defineConfig({
       // raises them here whenever coverage improves. Commit the bumped values.
       thresholds: {
         autoUpdate: true,
-        lines: 75.87,
-        statements: 75.02,
-        branches: 68.88,
-        functions: 73.97,
+        lines: 76.36,
+        statements: 75.49,
+        branches: 69.13,
+        functions: 75.38,
       },
     },
   },
