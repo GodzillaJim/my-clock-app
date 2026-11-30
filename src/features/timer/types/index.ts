@@ -2,6 +2,7 @@
 // Relative, not `@/`: the main process imports this module too.
 import { addDays } from '../../../lib/dates';
 import type { NotificationAction } from '../commands';
+import type { SoundCue, SoundSet } from '../../../services/sounds';
 
 export enum SessionType {
   FOCUS = 'focus',
@@ -74,7 +75,11 @@ export interface AppSettings {
   enableVisualNotifications: boolean;
   enableSystemNotifications: boolean;
   notificationVolume: number; // 0-100
+  /** Bowl, or Classic with the two choices below. */
+  soundSet: SoundSet;
+  /** Classic: played when a whole session is done. */
   sessionCompleteSound: string;
+  /** Classic: played when a focus block ends and a break begins. */
   breakCompleteSound: string;
   enableTickSound: boolean;
 
@@ -119,6 +124,8 @@ export interface SessionNotification {
   title: string;
   body: string;
   sound?: string;
+  /** The moment this marks, which picks its sound; inferred from `type` when absent. */
+  cue?: SoundCue;
   /** Buttons on the Windows notification. */
   actions?: NotificationAction[];
   /** Stays on screen until dismissed: the timer is waiting for the user. */
@@ -137,6 +144,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   enableVisualNotifications: true,
   enableSystemNotifications: true,
   notificationVolume: 80,
+  soundSet: 'bowl',
   sessionCompleteSound: 'default',
   breakCompleteSound: 'default',
   enableTickSound: false,

@@ -24,6 +24,8 @@ interface RetiredSettings {
  *   `closeAction` now does.
  * - The auto-start switches never worked (blocks always ran back to back), so they
  *   don't decide `pauseBetweenBlocks`; it starts off, as the app always behaved.
+ * - Sound sets came after the per-moment sound choices: anyone who changed one of
+ *   those stays on Classic; everyone else moves to Bowl.
  */
 export function migrateSettings(saved: unknown): AppSettings {
   const {
@@ -40,8 +42,17 @@ export function migrateSettings(saved: unknown): AppSettings {
   if (rest.closeAction === undefined && minimizeToSystemTray === false) {
     settings.closeAction = 'quit';
   }
+  // Someone who picked their own sounds before sound sets existed keeps them
+  if (
+    rest.soundSet === undefined &&
+    (pickedSound(rest.sessionCompleteSound) || pickedSound(rest.breakCompleteSound))
+  ) {
+    settings.soundSet = 'classic';
+  }
   return settings;
 }
+
+const pickedSound = (name: string | undefined) => name !== undefined && name !== 'default';
 
 /** App state and settings, stored as one key-value document. */
 export function createSettingsService(db: FocusDb) {

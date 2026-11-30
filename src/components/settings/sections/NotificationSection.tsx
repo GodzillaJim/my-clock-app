@@ -1,7 +1,7 @@
 import React from 'react';
 import { Alert, Box, Button, MenuItem, Select, Slider, Switch } from '@mui/material';
 import { notificationService } from '@/services/notificationService';
-import { SOUND_OPTIONS } from '@/services/sounds';
+import { SOUND_OPTIONS, SOUND_SETS, type SoundSet } from '@/services/sounds';
 import type { SettingsSectionProps } from './types';
 import { SettingGroup, SettingRow } from '../SettingRow';
 
@@ -90,20 +90,30 @@ export const NotificationSection: React.FC<NotificationSectionProps> = ({
             />
           )}
         </SettingRow>
-        <SettingRow label="Focus block finished" disabled={soundsOff}>
-          {({ labelId }) => (
+        <SettingRow
+          label="Sound set"
+          description={
+            settings.soundSet === 'bowl'
+              ? 'One soft bowl. Notes fall when a block ends and rise when focus starts again.'
+              : 'The original sounds, with a choice for two moments.'
+          }
+          disabled={soundsOff}
+        >
+          {({ labelId, descriptionId }) => (
             <Select
-              value={settings.sessionCompleteSound}
+              value={settings.soundSet}
               onChange={(e) => {
-                onChange('sessionCompleteSound', e.target.value);
-                void notificationService.previewSound(e.target.value);
+                const soundSet = e.target.value as SoundSet;
+                onChange('soundSet', soundSet);
+                void notificationService.previewCue('focus-end', soundSet);
               }}
               size="small"
               disabled={soundsOff}
               sx={{ minWidth: 180 }}
               labelId={labelId}
+              inputProps={{ 'aria-describedby': descriptionId }}
             >
-              {SOUND_OPTIONS.sessionComplete.map((o) => (
+              {SOUND_SETS.map((o) => (
                 <MenuItem key={o.value} value={o.value}>
                   {o.label}
                 </MenuItem>
@@ -111,27 +121,52 @@ export const NotificationSection: React.FC<NotificationSectionProps> = ({
             </Select>
           )}
         </SettingRow>
-        <SettingRow label="Break finished" disabled={soundsOff}>
-          {({ labelId }) => (
-            <Select
-              value={settings.breakCompleteSound}
-              onChange={(e) => {
-                onChange('breakCompleteSound', e.target.value);
-                void notificationService.previewSound(e.target.value);
-              }}
-              size="small"
-              disabled={soundsOff}
-              sx={{ minWidth: 180 }}
-              labelId={labelId}
-            >
-              {SOUND_OPTIONS.breakComplete.map((o) => (
-                <MenuItem key={o.value} value={o.value}>
-                  {o.label}
-                </MenuItem>
-              ))}
-            </Select>
-          )}
-        </SettingRow>
+        {settings.soundSet === 'classic' && (
+          <>
+            <SettingRow label="Session done" disabled={soundsOff}>
+              {({ labelId }) => (
+                <Select
+                  value={settings.sessionCompleteSound}
+                  onChange={(e) => {
+                    onChange('sessionCompleteSound', e.target.value);
+                    void notificationService.previewSound(e.target.value);
+                  }}
+                  size="small"
+                  disabled={soundsOff}
+                  sx={{ minWidth: 180 }}
+                  labelId={labelId}
+                >
+                  {SOUND_OPTIONS.sessionComplete.map((o) => (
+                    <MenuItem key={o.value} value={o.value}>
+                      {o.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              )}
+            </SettingRow>
+            <SettingRow label="Break begins" disabled={soundsOff}>
+              {({ labelId }) => (
+                <Select
+                  value={settings.breakCompleteSound}
+                  onChange={(e) => {
+                    onChange('breakCompleteSound', e.target.value);
+                    void notificationService.previewSound(e.target.value);
+                  }}
+                  size="small"
+                  disabled={soundsOff}
+                  sx={{ minWidth: 180 }}
+                  labelId={labelId}
+                >
+                  {SOUND_OPTIONS.breakComplete.map((o) => (
+                    <MenuItem key={o.value} value={o.value}>
+                      {o.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              )}
+            </SettingRow>
+          </>
+        )}
         <SettingRow
           label="Tick in the last 10 seconds"
           description="A quiet countdown before each block ends."

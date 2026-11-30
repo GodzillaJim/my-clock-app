@@ -6,9 +6,12 @@ import { buildAppTheme } from '@/theme/buildAppTheme';
 import { DEFAULT_SETTINGS, type AppSettings } from '@/features/timer/types';
 import { NotificationSection } from '../NotificationSection';
 
-const mocks = vi.hoisted(() => ({ previewSound: vi.fn(() => Promise.resolve()) }));
+const mocks = vi.hoisted(() => ({
+  previewSound: vi.fn(() => Promise.resolve()),
+  previewCue: vi.fn(() => Promise.resolve()),
+}));
 vi.mock('@/services/notificationService', () => ({
-  notificationService: { previewSound: mocks.previewSound },
+  notificationService: { previewSound: mocks.previewSound, previewCue: mocks.previewCue },
 }));
 
 function renderSection(
@@ -45,14 +48,26 @@ describe('NotificationSection', () => {
     ]);
   });
 
-  it('plays a sound as it is chosen', () => {
+  it('offers a sound set, and plays it as it is chosen', () => {
     const { onChange } = renderSection();
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Focus block finished' }));
+    expect(screen.getByText(/Notes fall when a block ends/)).toBeInTheDocument();
+    // Bowl has one sound per moment: nothing more to choose
+    expect(screen.queryByRole('combobox', { name: 'Session done' })).not.toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Sound set' }));
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Classic' }));
+    expect(onChange).toHaveBeenCalledWith('soundSet', 'classic');
+    expect(mocks.previewCue).toHaveBeenCalledWith('focus-end', 'classic');
+  });
+
+  it('lets Classic choose its two sounds, playing each as it is chosen', () => {
+    const { onChange } = renderSection({ soundSet: 'classic' });
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Session done' }));
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Chime' }));
     expect(onChange).toHaveBeenCalledWith('sessionCompleteSound', 'chime');
     expect(mocks.previewSound).toHaveBeenCalledWith('chime');
 
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Break finished' }));
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Break begins' }));
     fireEvent.click(
       within(screen.getByRole('listbox')).getByRole('option', { name: 'Soft Chime' }),
     );
@@ -68,6 +83,10 @@ describe('NotificationSection', () => {
   it('disables the sound settings while sounds are off', () => {
     renderSection({ enableAudioNotifications: false });
     expect(screen.getByRole('slider', { name: 'Volume' })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Sound set' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(screen.getByRole('switch', { name: 'Tick in the last 10 seconds' })).toBeDisabled();
   });
 

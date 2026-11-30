@@ -1,5 +1,5 @@
 import { SessionNotification, AppSettings } from '@/features/timer/types';
-import { renderSound } from './sounds';
+import { renderSound, soundFor, type SoundCue, type SoundSet } from './sounds';
 import { createLogger } from '@/services/logger';
 
 const log = createLogger('notificationService');
@@ -35,9 +35,7 @@ class NotificationService {
     }
 
     if (this.settings.enableAudioNotifications) {
-      // Use explicit sound if provided, otherwise auto-select based on notification type
-      const soundName = notification.sound || this.getSoundForType(notification.type);
-      promises.push(this.playSound(soundName));
+      promises.push(this.playSound(notification.sound || this.soundOf(cueOf(notification))));
     }
 
     if (this.settings.enableVisualNotifications) {
@@ -47,15 +45,13 @@ class NotificationService {
     await Promise.all(promises);
   }
 
-  private getSoundForType(type: SessionNotification['type']): string {
-    switch (type) {
-      case 'session_complete':
-        return this.settings?.sessionCompleteSound || 'complete';
-      case 'break_complete':
-        return this.settings?.breakCompleteSound || 'break';
-      default:
-        return 'default';
-    }
+  /** The sound for a moment, in the set chosen in Settings. */
+  private soundOf(cue: SoundCue, set?: SoundSet): string {
+    const settings = this.settings!;
+    return soundFor(cue, set ?? settings.soundSet, {
+      sessionComplete: settings.sessionCompleteSound,
+      breakComplete: settings.breakCompleteSound,
+    });
   }
 
   private async showSystemNotification(notification: SessionNotification): Promise<void> {
@@ -78,7 +74,7 @@ class NotificationService {
           body: notification.body,
           icon: '/icon.png',
           badge: '/icon.png',
-          silent: !this.settings?.enableAudioNotifications,
+          silent: true, // the app plays its own sound
           requireInteraction: false,
           tag: notification.type,
         });
@@ -89,7 +85,7 @@ class NotificationService {
             body: notification.body,
             icon: '/icon.png',
             badge: '/icon.png',
-            silent: !this.settings?.enableAudioNotifications,
+            silent: true,
           });
         }
       }
@@ -170,6 +166,15 @@ class NotificationService {
     await this.playSound(soundName);
   }
 
+  /**
+   * Play a moment's sound regardless of notification settings, from `set` (a
+   * choice not saved yet) or the current one.
+   */
+  async previewCue(cue: SoundCue, set?: SoundSet): Promise<void> {
+    if (!this.settings) return;
+    await this.playSound(this.soundOf(cue, set));
+  }
+
   private async playSound(soundName: string): Promise<void> {
     if (!this.audioContext || !this.settings) return;
 
@@ -211,7 +216,7 @@ class NotificationService {
 
   async playTickSound(): Promise<void> {
     if (!this.settings?.enableTickSound) return;
-    await this.playSound('tick');
+    await this.playSound(this.soundOf('tick'));
   }
 
   async requestPermission(): Promise<boolean> {
@@ -242,3 +247,18 @@ class NotificationService {
 }
 
 export const notificationService = new NotificationService();
+
+/** The moment a notification marks: its own cue, or one inferred from its type. */
+function cueOf(notification: SessionNotification): SoundCue {
+  if (notification.cue) return notification.cue;
+  switch (notification.type) {
+    case 'session_complete':
+      return 'session-complete';
+    case 'break_complete':
+      return 'focus-end';
+    case 'break_reminder':
+      return 'reminder';
+    default:
+      return 'focus-start';
+  }
+}

@@ -94,7 +94,7 @@ export type FocusEvent =
 
 export type FocusNotification = Pick<
   SessionNotification,
-  'type' | 'title' | 'body' | 'actions' | 'sticky'
+  'type' | 'cue' | 'title' | 'body' | 'actions' | 'sticky'
 >;
 
 export type FocusEffect =
@@ -254,6 +254,7 @@ const sleptNotice: FocusEffect = {
   type: 'notify',
   notification: {
     type: 'break_reminder',
+    cue: 'reminder',
     title: 'Session paused',
     body: "Your computer went to sleep, so the session paused. Resume when you're back.",
     actions: [{ command: 'resume', label: 'Resume' }],
@@ -317,12 +318,14 @@ const segmentNotification = (segment: SessionPlanSegment, canSkip: boolean): Foc
   segment.type === SessionType.FOCUS
     ? {
         type: 'session_start',
+        cue: 'break-end',
         title: 'Back to focus',
         body: `Next block: ${minutes(segment.plannedDuration)}.`,
         actions: [moreRest],
       }
     : {
         type: 'break_complete',
+        cue: 'focus-end',
         title: 'Time for a break',
         body: `That block is done. Rest for ${minutes(segment.plannedDuration)}.`,
         actions: canSkip ? [skipBreak, moreFocus] : [moreFocus],
@@ -333,6 +336,7 @@ const waitingNotification = (segment: SessionPlanSegment, canSkip: boolean): Foc
   segment.type === SessionType.FOCUS
     ? {
         type: 'session_start',
+        cue: 'break-end',
         title: 'Break’s over',
         body: `Start the next ${minuteLong(segment.plannedDuration)} block when you’re ready.`,
         actions: [{ command: 'resume', label: 'Start focus' }, moreRest],
@@ -340,6 +344,7 @@ const waitingNotification = (segment: SessionPlanSegment, canSkip: boolean): Foc
       }
     : {
         type: 'break_complete',
+        cue: 'focus-end',
         title: 'Time for a break',
         body: `That block is done. Start the ${minuteLong(segment.plannedDuration)} break when you’re ready.`,
         actions: [
@@ -356,6 +361,7 @@ function completeNotification(segments: SessionPlanSegment[]): FocusNotification
   if (focus.length === 0) {
     return {
       type: 'session_start',
+      cue: 'break-end',
       title: 'Break’s over',
       body: 'Start focus when you’re ready.',
       actions: [{ command: 'start-focus', label: 'Start focus' }],
@@ -364,6 +370,7 @@ function completeNotification(segments: SessionPlanSegment[]): FocusNotification
   const seconds = focus.reduce((sum, s) => sum + (s.actualDuration ?? 0), 0);
   return {
     type: 'session_complete',
+    cue: 'session-complete',
     title: 'Session done',
     body: `${focusSummary(seconds)} Well done.`,
   };
@@ -526,6 +533,7 @@ export function transition(state: FocusState, event: FocusEvent, deps: FocusDeps
             type: 'notify',
             notification: {
               type: 'session_start',
+              cue: 'focus-start',
               title: 'Focus started',
               body: `${minutes(event.totalMinutes * 60)}. Settle in.`,
             },
@@ -552,6 +560,7 @@ export function transition(state: FocusState, event: FocusEvent, deps: FocusDeps
             type: 'notify',
             notification: {
               type: 'break_complete',
+              cue: 'focus-end',
               title: 'Break started',
               body: `${minutes(seconds)}. Step away from the screen.`,
             },
@@ -578,6 +587,7 @@ export function transition(state: FocusState, event: FocusEvent, deps: FocusDeps
             type: 'notify',
             notification: {
               type: 'session_start',
+              cue: 'focus-start',
               title: 'Session resumed',
               body: `Picking up where you left off, with ${minutes(plan.totalPlannedDuration)} to go.`,
             },
