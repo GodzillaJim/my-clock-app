@@ -54,4 +54,15 @@ describe('migrateSettings', () => {
   it('starts with blocks running back to back, as the app always behaved', () => {
     expect(migrateSettings({ autoStartBreaks: false }).pauseBetweenBlocks).toBe(false);
   });
+
+  it('keeps sounds someone chose before sound sets existed, and gives everyone else Bowl', () => {
+    const { soundSet: _new, ...before } = DEFAULT_SETTINGS;
+    expect(migrateSettings(before).soundSet).toBe('bowl');
+    expect(migrateSettings({ ...before, sessionCompleteSound: 'chime' }).soundSet).toBe('classic');
+    expect(migrateSettings({ ...before, breakCompleteSound: 'soft' }).soundSet).toBe('classic');
+    // A set chosen since is never overridden
+    expect(
+      migrateSettings({ ...before, breakCompleteSound: 'soft', soundSet: 'bowl' }).soundSet,
+    ).toBe('bowl');
+  });
 });

@@ -43,6 +43,7 @@ export function useCountdown() {
       if (effects.includes('finished')) {
         notificationService.showNotification({
           type: 'session_complete',
+          cue: 'timer-done',
           title: 'Timer done',
           body: 'Your countdown has finished.',
           timestamp: new Date(),

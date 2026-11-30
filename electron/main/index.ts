@@ -616,6 +616,8 @@ handle('session-notification', ({ title, body, actions = [], sticky = false }) =
     body,
     icon: getIconPath('hour_glass.png'),
     urgency: 'critical',
+    // The app plays its own sound for each moment (or none, if sounds are off)
+    silent: true,
     // Waiting for the user: stays until they answer, rather than slipping into Action Center
     timeoutType: sticky ? 'never' : 'default',
     actions: actions.map(({ label }) => ({ type: 'button', text: label })),
