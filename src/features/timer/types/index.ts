@@ -92,7 +92,7 @@ export interface AppSettings {
   // UI Settings
   theme: 'light' | 'dark' | 'system';
   layout: 'zen' | 'dashboard' | 'commandCenter'; // UI layout style
-  /** Zen draws the session as a mountain climb behind the timer. */
+  /** Draw the session as a mountain climb behind the timer, in every layout. */
   showClimb: boolean;
 }
 

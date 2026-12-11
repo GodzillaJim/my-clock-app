@@ -181,6 +181,24 @@ describe('App', () => {
     await waitFor(() => expect(screen.queryByTestId('climb-scene')).toBeNull());
   });
 
+  it.each(['dashboard', 'commandCenter'])(
+    'draws the climb in the %s layout too',
+    async (layout) => {
+      mocks.settings = { focusDuration: 30, layout } as never;
+      renderApp();
+      await screen.findByText('30:00');
+      expect(screen.queryByTestId('climb-scene')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Start focus' }));
+      const climb = await screen.findByRole('img', { name: /^The climb: 0% of the way up/ });
+      expect(climb).toBeVisible();
+      if (layout === 'dashboard') {
+        fireEvent.keyDown(document, { key: '4', ctrlKey: true });
+        await waitFor(() => expect(climb).not.toBeVisible());
+      }
+      mocks.settings = { focusDuration: 30 };
+    },
+  );
+
   it('leaves the climb out when the setting is off', async () => {
     mocks.settings = { focusDuration: 30, showClimb: false } as never;
     renderApp();

@@ -48,7 +48,7 @@ interface ClimbSceneProps {
 }
 
 /**
- * The session as a climb, behind the Zen timer: focus climbs, breaks are
+ * The session as a climb, behind the focus timer: focus climbs, breaks are
  * camps, and the light turns from day to sunset (or the moon goes down) on the
  * way to the summit. Nothing in it loops; the climber moves as slowly as the
  * session does, which is the point (PRODUCT.md: stay out of the way).
