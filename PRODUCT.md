@@ -40,7 +40,9 @@ acknowledgement, not from decoration or rewards. Calm by default; never cute, ne
 ## Design Principles
 
 1. **The timer is the product.** On the main screen nothing competes with the current session: one
-   clear time, one obvious next action. Everything else is a step away.
+   clear time, one obvious next action. Everything else is a step away. Zen's climb is that same
+   session drawn as a picture: it shows the real plan and how far along it is, moves no faster than
+   the session does, unlocks nothing, and can be turned off.
 2. **Warmth through words, not rewards.** Encourage with specific, human copy and gentle timing.
    No badges, confetti or scores; an interrupted session is just a shorter session.
 3. **Stay out of the way.** Tray-first, keyboard-friendly, sensible defaults. The app should feel

@@ -10,7 +10,14 @@ import {
 } from '@mui/material';
 import { History, Settings } from '@mui/icons-material';
 import { buildAppTheme } from './theme/buildAppTheme';
-import { cssVariables, motion, motionKeyframes, fullHeight, titleBarHeight } from './theme/tokens';
+import {
+  cssVariables,
+  motion,
+  motionKeyframes,
+  fullHeight,
+  radius,
+  titleBarHeight,
+} from './theme/tokens';
 import { ZenFocusTimer } from './components/timer/ZenFocusTimer';
 import { ZenCountdownTimer } from './components/timer/ZenCountdownTimer';
 import { ZenStopwatch } from './components/timer/ZenStopwatch';
@@ -47,6 +54,9 @@ const CommandCenterLayout = lazy(() =>
 );
 const HistoryView = lazy(() =>
   import('./components/history/HistoryView').then((m) => ({ default: m.HistoryView })),
+);
+const ClimbScene = lazy(() =>
+  import('./components/timer/ClimbScene').then((m) => ({ default: m.ClimbScene })),
 );
 const ShortcutsDialog = lazy(() =>
   import('./components/ShortcutsDialog').then((m) => ({ default: m.ShortcutsDialog })),
@@ -265,6 +275,8 @@ const App: React.FC = () => {
   };
 
   const showLayout = loaded && !welcoming;
+  // A session, running, paused or just finished; a break on its own has nothing to climb
+  const climb = settings.showClimb && !timer.isBreakOnly ? timer.plan : null;
 
   return (
     <ThemeProvider theme={theme}>
@@ -336,11 +348,26 @@ const App: React.FC = () => {
                     p: 4,
                     pb: 10,
                     position: 'relative',
+                    // The climb sits behind everything here, but above the page
+                    isolation: 'isolate',
                     ...revealStyles(
                       [timer.isRunning, countdownRunning, stopwatchRunning][currentTool] ?? false,
                     ),
                   }}
                 >
+                  {climb && (
+                    <Suspense fallback={null}>
+                      <ClimbScene
+                        plan={climb}
+                        segmentIndex={timer.segmentIndex}
+                        progress={timer.progress}
+                        isRunning={timer.isRunning}
+                        isComplete={timer.isComplete}
+                        hidden={currentTool !== 0}
+                      />
+                    </Suspense>
+                  )}
+
                   {/* Below any recovery banner, which floats over the top centre */}
                   <Box
                     className={REVEAL}
@@ -401,6 +428,14 @@ const App: React.FC = () => {
                       bottom: 24,
                       left: '50%',
                       transform: 'translateX(-50%)',
+                      // Over the mountain it needs a surface of its own to stay readable
+                      ...(climb &&
+                        currentTool === 0 && {
+                          px: 1,
+                          borderRadius: `${radius.md}px`,
+                          backgroundColor: (t) => t.tokens.surface.raised,
+                          boxShadow: (t) => t.tokens.shadow.card,
+                        }),
                     }}
                   >
                     <ToolSwitcher value={currentTool} onChange={setCurrentTool} />

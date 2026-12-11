@@ -120,6 +120,7 @@ describe('accessibility (WCAG 2.1 AA)', () => {
       await page.getByTestId('timer-status').waitFor({ timeout: 20000 });
       await check('zen focus, ready');
       await page.getByRole('button', { name: 'Start focus' }).click();
+      await page.getByRole('img', { name: /^The climb: 0% of the way up/ }).waitFor();
       await check('zen focus, running');
       await page.getByRole('button', { name: 'Stop session' }).click();
       await page.getByRole('tab', { name: 'Timer' }).click();

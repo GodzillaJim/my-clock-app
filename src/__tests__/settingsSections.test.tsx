@@ -27,6 +27,14 @@ describe('settings sections', () => {
     expect(onChange).toHaveBeenCalledWith('pauseBetweenBlocks', true);
   });
 
+  it('turns the climb off', () => {
+    const onChange = renderSection(AppearanceSection);
+    const toggle = screen.getByRole('switch', { name: 'Show the session as a climb' });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(onChange).toHaveBeenCalledWith('showClimb', false);
+  });
+
   it('chooses what closing the window does', () => {
     const onChange = renderSection(AppearanceSection);
     const group = screen.getByRole('group', { name: 'Closing the window' });

@@ -92,6 +92,8 @@ export interface AppSettings {
   // UI Settings
   theme: 'light' | 'dark' | 'system';
   layout: 'zen' | 'dashboard' | 'commandCenter'; // UI layout style
+  /** Zen draws the session as a mountain climb behind the timer. */
+  showClimb: boolean;
 }
 
 // Current timer state for persistence
@@ -152,6 +154,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   closeAction: 'tray',
   theme: 'system',
   layout: 'zen',
+  showClimb: true,
 };
 
 // Format seconds directly (used by updated session records now in seconds)

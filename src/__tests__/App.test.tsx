@@ -92,6 +92,7 @@ beforeAll(async () => {
     import('../components/layout/CommandCenterLayout'),
     import('../components/ShortcutsDialog'),
     import('../components/WelcomeScreen'),
+    import('../components/timer/ClimbScene'),
   ]);
 }, 60000);
 
@@ -165,6 +166,29 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Focus' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Stopwatch' }));
     expect(screen.getByRole('button', { name: /^pause$/i })).toBeInTheDocument();
+  });
+
+  it('draws a session as a climb, behind the focus timer only', async () => {
+    renderApp();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start focus' }));
+    const climb = await screen.findByRole('img', { name: /^The climb: 0% of the way up/ });
+    expect(climb).toBeVisible();
+    fireEvent.keyDown(document, { key: '2', ctrlKey: true });
+    await waitFor(() => expect(climb).not.toBeVisible());
+    fireEvent.keyDown(document, { key: '1', ctrlKey: true });
+    await waitFor(() => expect(climb).toBeVisible());
+    fireEvent.click(screen.getByRole('button', { name: 'Stop session' }));
+    await waitFor(() => expect(screen.queryByTestId('climb-scene')).toBeNull());
+  });
+
+  it('leaves the climb out when the setting is off', async () => {
+    mocks.settings = { focusDuration: 30, showClimb: false } as never;
+    renderApp();
+    await screen.findByText('30:00');
+    fireEvent.click(screen.getByRole('button', { name: 'Start focus' }));
+    await screen.findByRole('button', { name: 'Pause' });
+    expect(screen.queryByTestId('climb-scene')).toBeNull();
+    mocks.settings = { focusDuration: 30 };
   });
 
   it('ignores Ctrl+4 in Zen, which has no Challenges', async () => {
