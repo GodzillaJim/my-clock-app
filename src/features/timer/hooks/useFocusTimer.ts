@@ -139,6 +139,8 @@ export function useFocusTimer() {
     isBreak: isBreakSegment(segment),
     /** The plan is a break on its own, with no focus in it. */
     isBreakOnly: !!state.plan && state.plan.segments.every((s) => s.type !== SessionType.FOCUS),
+    /** The plan in progress, or the one that just finished; null when idle. */
+    plan: state.plan,
     segmentIndex: state.index,
     segmentCount: state.plan?.segments.length ?? 0,
     /** Segments of the plan in progress (empty when idle or complete). */

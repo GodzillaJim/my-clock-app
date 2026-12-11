@@ -186,8 +186,8 @@ export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({ settings, onRunnin
                     width: 56,
                     height: 56,
                     borderRadius: '50%',
-                    border: '1px solid',
-                    borderColor: 'divider',
+                    // The track's see-through ink, so the outline holds on any sky behind it
+                    border: (t) => `1px solid ${t.tokens.overlay.track}`,
                     color: 'text.primary',
                   }}
                 >

@@ -140,6 +140,7 @@ _Exit criteria: Design review and a WCAG 2.1 AA audit both pass; the first-run e
 - [x] [#118](https://github.com/GodzillaJim/my-clock-app/issues/118) file days by local date instead of UTC
 - [x] [#120](https://github.com/GodzillaJim/my-clock-app/issues/120) build or drop the five settings that did nothing
 - [x] [#139](https://github.com/GodzillaJim/my-clock-app/issues/139) a sound set that says what happened
+- [x] [#141](https://github.com/GodzillaJim/my-clock-app/issues/141) the session as a mountain climb, behind the Zen timer
 
 ---
 

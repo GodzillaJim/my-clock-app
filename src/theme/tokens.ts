@@ -60,6 +60,23 @@ export interface ColorScheme {
     /** Progress tracks and empty indicators. */
     track: string;
   };
+  /** The climb behind the Zen timer (ClimbScene). Pairs run from the top of a shape to its foot. */
+  scenery: {
+    far: readonly [string, string];
+    near: readonly [string, string];
+    mountain: readonly [string, string];
+    hill: readonly [string, string];
+    pine: string;
+    snow: string;
+    snowShade: string;
+    /** Laid over the mountain's shaded side. */
+    shade: string;
+    shadeOpacity: number;
+    /** The sky's colours at points of the climb, 0 at the foot and 1 at the summit. */
+    sky: readonly { at: number; upper: string; horizon: string }[];
+    /** The sun in light, the moon in dark: high at the foot, low at the summit. */
+    sun: { high: string; low: string; radius: number };
+  };
   /** Outlined button borders. */
   outlinedButton: { border: string; hoverBorder: string; hoverFill: string };
   shadow: { card: string; raised: string; toast: string };
@@ -110,7 +127,25 @@ const light: ColorScheme = {
   },
   overlay: {
     hover: 'rgba(43, 37, 33, 0.06)', // ink at 6%
-    track: '#E9E4DE', // 0.92 0.01 70
+    track: 'rgba(43, 37, 33, 0.085)', // ink; reads as 0.92 0.01 70 on paper
+  },
+  scenery: {
+    far: ['#F2EBE3', '#F8F3ED'],
+    near: ['#E8DED3', '#F5EFE8'],
+    mountain: ['#D0C0B0', '#EFE7DE'],
+    hill: ['#DDD0C2', '#E9E0D6'],
+    pine: '#B9A897',
+    snow: '#FFFDFA',
+    snowShade: '#E4DAD0',
+    shade: '#6B4A33',
+    shadeOpacity: 0.13,
+    sky: [
+      { at: 0, upper: '#F3EEE6', horizon: '#EFE6D6' },
+      { at: 0.45, upper: '#F4EBDC', horizon: '#F2DFC2' },
+      { at: 0.8, upper: '#F5E3D0', horizon: '#EDC19B' },
+      { at: 1, upper: '#F0DACD', horizon: '#DE9C80' },
+    ],
+    sun: { high: '#FBE9C6', low: '#E98B5E', radius: 34 },
   },
   outlinedButton: {
     border: '#D3CDC6',
@@ -171,7 +206,25 @@ const dark: ColorScheme = {
   },
   overlay: {
     hover: 'rgba(236, 231, 225, 0.06)', // ivory at 6%
-    track: '#322D29',
+    track: 'rgba(236, 231, 225, 0.125)', // ivory; reads as 0.30 0.01 60 on charcoal
+  },
+  scenery: {
+    far: ['#1F1A16', '#191512'],
+    near: ['#28211C', '#1B1613'],
+    mountain: ['#453A32', '#211B17'],
+    hill: ['#1F1915', '#15110E'],
+    pine: '#342B24',
+    snow: '#CFC5BA',
+    snowShade: '#958A7F',
+    shade: '#000000',
+    shadeOpacity: 0.24,
+    sky: [
+      { at: 0, upper: '#1C1A1D', horizon: '#26242B' },
+      { at: 0.45, upper: '#1B1A1F', horizon: '#2B2730' },
+      { at: 0.8, upper: '#1E1A1E', horizon: '#3A2C31' },
+      { at: 1, upper: '#201A1C', horizon: '#4B3230' },
+    ],
+    sun: { high: '#E9DFD0', low: '#E9DFD0', radius: 22 },
   },
   outlinedButton: {
     border: '#3F3935',
@@ -268,13 +321,16 @@ export const motion = {
   enter: `fs-enter 250ms ${easeOut} both`,
   /** A control or word that swaps for another in place: a fade only. */
   swap: `fs-swap 200ms ${easeOut} both`,
+  /** The climb behind the timer coming into view: slow, so it never pulls the eye. */
+  scene: `fs-swap 900ms ${easeOut} both`,
+  /** The flag going up at the summit. */
+  plant: `fs-plant 700ms ${easeOut} both`,
   /** How far a pressed button sinks. */
   pressScale: 0.97,
 } as const;
 
 /**
- * The keyframes `motion.enter` and `motion.swap` name, for the app's global
- * styles. Under reduced motion the global stylesheet zeroes every animation's
+ * The keyframes the animations in `motion` name, for the app's global styles. Under reduced motion the global stylesheet zeroes every animation's
  * duration, so each lands straight on its final frame.
  */
 export const motionKeyframes = {
@@ -283,6 +339,10 @@ export const motionKeyframes = {
     to: { opacity: 1, transform: 'none' },
   },
   '@keyframes fs-swap': { from: { opacity: 0 }, to: { opacity: 1 } },
+  '@keyframes fs-plant': {
+    from: { opacity: 0, transform: 'translateY(14px)' },
+    to: { opacity: 1, transform: 'none' },
+  },
 };
 
 /** The active scheme as CSS custom properties (`--fs-…`), set on :root by the app. */

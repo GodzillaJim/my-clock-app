@@ -60,6 +60,9 @@ Built with Electron, React and TypeScript, with all data stored locally in SQLit
 
 - Three layouts: _Zen_ (just the timer), _Dashboard_ (tool rail, timer and today), _Command Center_
   (timer beside the session plan and today's sessions)
+- In Zen, the session is drawn as a mountain climb behind the timer: focus climbs, breaks are camps,
+  and the light turns to sunset on the way to the summit. Longer sessions are bigger mountains.
+  Settings → Appearance turns it off
 - One calm style in light and dark: warm neutrals, a terracotta accent for focus and sage for
   breaks. It follows the Windows theme unless you pick one
 - The app's background runs to the top of the window, with Windows' own minimise, maximise and close

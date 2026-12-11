@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, MenuItem, Select, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { Box, MenuItem, Select, Switch, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import type { AppSettings } from '@/features/timer/types';
 import type { SettingsSectionProps } from './types';
 import { SettingGroup, SettingRow } from '../SettingRow';
@@ -47,6 +47,18 @@ export const AppearanceSection: React.FC<SettingsSectionProps> = ({ settings, on
               </MenuItem>
             ))}
           </Select>
+        )}
+      </SettingRow>
+      <SettingRow
+        label="Show the session as a climb"
+        description="In Zen, a climber heads up a mountain behind the timer, with a camp at each break."
+      >
+        {({ labelId, descriptionId }) => (
+          <Switch
+            checked={settings.showClimb}
+            onChange={(e) => onChange('showClimb', e.target.checked)}
+            slotProps={{ input: { 'aria-labelledby': labelId, 'aria-describedby': descriptionId } }}
+          />
         )}
       </SettingRow>
     </SettingGroup>
