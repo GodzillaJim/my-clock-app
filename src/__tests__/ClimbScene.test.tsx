@@ -12,7 +12,15 @@ const plan = createPlan(splitIntoSegments(60, settings), settings, 0, () => `id-
 
 const scene = (props: Partial<React.ComponentProps<typeof ClimbScene>> = {}, dark = false) => (
   <ThemeProvider theme={buildAppTheme({ theme: dark ? 'dark' : 'light' }, dark)}>
-    <ClimbScene plan={plan} segmentIndex={0} progress={0} isRunning isComplete={false} {...props} />
+    <ClimbScene
+      plan={plan}
+      segmentIndex={0}
+      progress={0}
+      isRunning
+      isComplete={false}
+      isStopped={false}
+      {...props}
+    />
   </ThemeProvider>
 );
 
@@ -33,6 +41,18 @@ describe('ClimbScene', () => {
     expect(screen.queryByTestId('climb-flag')).not.toBeInTheDocument();
     rerender(scene({ segmentIndex: 3, progress: 0, isRunning: false, isComplete: true }, true));
     expect(screen.getByTestId('climb-flag')).toBeInTheDocument();
+  });
+
+  it('makes camp and lets the way ahead go when stopped early', () => {
+    const { container, rerender } = render(scene({ progress: 60 }));
+    expect(container.querySelector('polyline[stroke-dasharray]')).toBeInTheDocument();
+    rerender(scene({ progress: 60, isRunning: false, isStopped: true }));
+    expect(
+      screen.getByRole('img', {
+        name: 'The climb: camped 30% of the way up, 0 of 1 camp reached.',
+      }),
+    ).toBeVisible();
+    expect(container.querySelector('polyline[stroke-dasharray]')).not.toBeInTheDocument();
   });
 
   it('steps aside for the other tools', () => {

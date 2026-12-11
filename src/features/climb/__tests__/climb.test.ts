@@ -4,7 +4,7 @@ import { splitIntoSegments } from '@/features/timer/engine/plan';
 import { SessionType, type SessionPlanSegment } from '@/features/timer/types';
 import { colorScheme } from '@/theme/tokens';
 import { campsReached, chartCourse, describeClimb, placeOn } from '../course';
-import { buildMountain, locate, seedOf, type Point } from '../mountain';
+import { buildMountain, locate, routeHeight, seedOf, type Point } from '../mountain';
 import { mixHex, skyAt } from '../sky';
 
 type Segment = Pick<SessionPlanSegment, 'type' | 'plannedDuration' | 'actualDuration' | 'status'>;
@@ -145,6 +145,18 @@ describe('buildMountain', () => {
     const [a, b] = [plan, extended].map((p) => buildMountain(chartCourse(p), 42));
     expect(b.legs[0]).toEqual(a.legs[0]);
     expect(b.pines).toEqual(a.pines);
+  });
+
+  it('reads the height of the route anywhere along it', () => {
+    const route: Point[] = [
+      [10, 0],
+      [20, 10],
+      [20, 10],
+      [30, 10],
+    ];
+    expect([0, 10, 15, 20, 25, 40].map((x) => routeHeight(route, x))).toEqual([
+      0, 0, 5, 10, 10, 10,
+    ]);
   });
 
   it('is the same mountain for the same session, and another for the next', () => {

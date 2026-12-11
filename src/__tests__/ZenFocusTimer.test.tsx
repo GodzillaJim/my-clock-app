@@ -280,6 +280,19 @@ describe('ZenFocusTimer', () => {
     expect(screen.getByRole('button', { name: 'Start focus' })).toBeInTheDocument();
   });
 
+  it('closes kindly when a session is stopped early', async () => {
+    renderTimer();
+    fireEvent.click(screen.getByRole('button', { name: 'Start focus' }));
+    for (let i = 0; i < 48; i++) await tick(15_000); // 12 minutes, in steps short of a sleep
+    fireEvent.click(screen.getByRole('button', { name: /stop session/i }));
+    await tick(0);
+
+    expect(screen.getByRole('heading', { name: 'Done for now.' })).toBeInTheDocument();
+    expect(screen.getByText('12 minutes of focus.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start another session' }));
+    expect(status('Ready')).toBeInTheDocument();
+  });
+
   it('ticks once per second during the last 10 seconds only', async () => {
     renderTimer({ ...baseSettings, focusDuration: 1, quickPresets: [1, 5] });
 

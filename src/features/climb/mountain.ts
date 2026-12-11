@@ -245,6 +245,14 @@ function plantPines(random: () => number, foot: number, phase: number): Mountain
   return pines.sort((a, b) => b.y - a.y);
 }
 
+/** Height of the route at `x`; level with its start before it begins. */
+export function routeHeight(route: readonly Point[], x: number): number {
+  const i = route.findIndex((p) => p[0] >= x);
+  if (i <= 0) return (i === 0 ? route[0] : route[route.length - 1])[1];
+  const [a, b] = [route[i - 1], route[i]];
+  return b[0] > a[0] ? lerp(a[1], b[1], (x - a[0]) / (b[0] - a[0])) : b[1];
+}
+
 export interface Position {
   point: Point;
   /** Steepness of the ground underfoot (rise over run). */

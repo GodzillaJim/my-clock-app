@@ -275,7 +275,7 @@ const App: React.FC = () => {
   };
 
   const showLayout = loaded && !welcoming;
-  // A session, running, paused or just finished; a break on its own has nothing to climb
+  // A session, running, paused or just ended; a break on its own has nothing to climb
   const climb = settings.showClimb && !timer.isBreakOnly ? timer.plan : null;
 
   return (
@@ -363,6 +363,7 @@ const App: React.FC = () => {
                         progress={timer.progress}
                         isRunning={timer.isRunning}
                         isComplete={timer.isComplete}
+                        isStopped={timer.isStopped}
                         hidden={currentTool !== 0}
                       />
                     </Suspense>

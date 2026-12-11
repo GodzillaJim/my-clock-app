@@ -5,6 +5,7 @@ import {
   focusSecondsDone,
   initialFocusState,
   isBreakSegment,
+  isStopped,
   planEndsAt,
   progressPercent,
   remainingSeconds,
@@ -134,12 +135,14 @@ export function useFocusTimer() {
     /** Paused before a block that hasn't started: the last one ended and waits for Start. */
     isWaiting: state.phase === 'paused' && state.waiting,
     isComplete: state.phase === 'complete',
+    /** Idle after stopping early: `plan` is the abandoned one, until the next start or reset. */
+    isStopped: isStopped(state),
     /** A plan is in progress (running or paused). */
     hasSession: state.phase === 'running' || state.phase === 'paused',
     isBreak: isBreakSegment(segment),
     /** The plan is a break on its own, with no focus in it. */
     isBreakOnly: !!state.plan && state.plan.segments.every((s) => s.type !== SessionType.FOCUS),
-    /** The plan in progress, or the one that just finished; null when idle. */
+    /** The plan in progress, or the one that just finished or was stopped early; else null. */
     plan: state.plan,
     segmentIndex: state.index,
     segmentCount: state.plan?.segments.length ?? 0,
@@ -149,7 +152,7 @@ export function useFocusTimer() {
     progress: progressPercent(state, now),
     segmentEndsAt: now + remaining * 1000,
     planEndsAt: planEndsAt(state, now),
-    /** Seconds of focus in the finished segments; the whole plan's once complete. */
+    /** Seconds of focus in the finished segments; the whole plan's once complete or stopped. */
     focusSecondsDone: focusSecondsDone(state),
     actions,
   };

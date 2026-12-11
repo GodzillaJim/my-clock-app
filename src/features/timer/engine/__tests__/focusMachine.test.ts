@@ -3,8 +3,10 @@ import {
   activeMs,
   currentSegment,
   EXTEND_WINDOW_MS,
+  focusSecondsDone,
   initialFocusState,
   isBreakSegment,
+  isStopped,
   planEndsAt,
   progressPercent,
   remainingMs,
@@ -354,6 +356,33 @@ describe('STOP', () => {
     expect(effects.map((e) => e.type)).toEqual(
       expect.arrayContaining(['clearPlanSnapshot', 'recalculateStats']),
     );
+  });
+
+  it('keeps the plan for a closing word once there was a minute of focus', () => {
+    // The focus block, then 30 seconds of the break
+    const at = T0 + MIN + 30_000;
+    const { state } = run([start(4), ...ticks(T0, at), { type: 'STOP', now: at }]);
+    expect(state).toMatchObject({ phase: 'idle', index: 1, elapsedMs: 30_000, runningSince: null });
+    expect(isStopped(state)).toBe(true);
+    expect(state.plan!.status).toBe('abandoned');
+    expect(focusSecondsDone(state)).toBe(60);
+    expect(progressPercent(state, at + MIN)).toBe(25); // it stays where it stopped
+    expect(remainingSeconds(state, at)).toBe(0);
+
+    // Dismissed, or replaced by the next session
+    expect(transition(state, { type: 'RESET' }, deps()).state).toBe(initialFocusState);
+    const next = run([start(4, at + MIN)], state).state;
+    expect(next).toMatchObject({ phase: 'running', index: 0, elapsedMs: 0 });
+    expect(next.plan!.status).toBe('active');
+  });
+
+  it('says nothing after a break on its own', () => {
+    const { state } = run([
+      { type: 'START_BREAK', now: T0, settings },
+      ...ticks(T0, T0 + 90_000),
+      { type: 'STOP', now: T0 + 90_000 },
+    ]);
+    expect(state).toBe(initialFocusState);
   });
 
   it('is ignored when nothing is running', () => {
