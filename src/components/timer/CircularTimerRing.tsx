@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Box, useTheme } from '@mui/material';
 import { motion } from '@/theme/tokens';
 
@@ -9,6 +9,15 @@ interface CircularTimerRingProps {
   isBreak?: boolean;
   children?: React.ReactNode;
 }
+
+/**
+ * The least change, in percent of the ring, worth gliding over: about a pixel.
+ * Updates come four times a second, so a glide is an animation that never
+ * ends, repainting at the screen's full rate; on any timer past a few minutes
+ * each step is too small to see, and it cost two thirds of the app's
+ * processor time in a session.
+ */
+const GLIDE_FROM = 0.1;
 
 /**
  * The session ring: a thin track with the elapsed share drawn over it in the
@@ -22,6 +31,11 @@ export const CircularTimerRing: React.FC<CircularTimerRingProps> = ({
   children,
 }) => {
   const { palette, tokens } = useTheme();
+  const shown = useRef(progress);
+  const glide = Math.abs(progress - shown.current) >= GLIDE_FROM;
+  useEffect(() => {
+    shown.current = progress;
+  }, [progress]);
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (progress / 100) * circumference;
@@ -64,7 +78,7 @@ export const CircularTimerRing: React.FC<CircularTimerRingProps> = ({
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
             style={{
-              transition: `stroke-dashoffset ${motion.slow} linear, stroke ${motion.base} ${motion.easeOut}`,
+              transition: `${glide ? `stroke-dashoffset ${motion.slow} linear, ` : ''}stroke ${motion.base} ${motion.easeOut}`,
             }}
           />
         )}
