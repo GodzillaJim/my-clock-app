@@ -1,7 +1,39 @@
 # Changelog
 
-All notable changes to Focus Sessions. From 0.2.0 on, each release's section is written by
+All notable changes to Focus Sessions. A release's section is written by hand, or by
 `npm run release` from the Conventional Commits since the one before (see docs/releasing.md).
+
+## [0.3.0](https://github.com/GodzillaJim/my-clock-app/compare/v0.2.0...v0.3.0) (2026-12-12)
+
+A session is now a journey you can see, and the app sounds like itself.
+
+### New
+
+- **The climb.** In Zen, a climber heads up a mountain behind the timer. Focus climbs, breaks are
+  camps, and the light turns to sunset on the way to the summit, where the flag goes up. In dark, a
+  moon goes down instead. Longer sessions are bigger mountains. To turn it off: Settings →
+  Appearance → _Show the session as a climb_
+- **A kinder ending.** Stopping a session early now says _Done for now_, with the minutes you
+  focused, instead of dropping back to the start
+- **New sounds.** One soft bowl instead of a mix of pings and bells. Notes fall when a focus block
+  ends and rise when the break is over. The old sounds are still there: Settings → Notifications →
+  _Sound set_ → _Classic_. If you had picked your own sounds, you keep them
+
+### Fixed
+
+- The Timer and Stopwatch keep running when you change the layout
+- A notification plays one sound, not two
+- The Timer finishing no longer plays the sound for a finished focus session
+
+### Faster
+
+- With a session on screen, the app uses about a third of the processor time it did
+
+### Known limits
+
+- The installers aren't code-signed yet, so Windows SmartScreen warns on first run (_More info →
+  Run anyway_)
+- The portable `.exe` doesn't update itself
 
 ## [0.2.0](https://github.com/GodzillaJim/my-clock-app/releases/tag/v0.2.0) (2026-11-29)
 
