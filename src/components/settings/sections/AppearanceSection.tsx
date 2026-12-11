@@ -51,7 +51,7 @@ export const AppearanceSection: React.FC<SettingsSectionProps> = ({ settings, on
       </SettingRow>
       <SettingRow
         label="Show the session as a climb"
-        description="In Zen, a climber heads up a mountain behind the timer, with a camp at each break."
+        description="A climber heads up a mountain behind the timer, with a camp at each break."
       >
         {({ labelId, descriptionId }) => (
           <Switch

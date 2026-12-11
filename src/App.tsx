@@ -21,6 +21,7 @@ import {
 import { ZenFocusTimer } from './components/timer/ZenFocusTimer';
 import { ZenCountdownTimer } from './components/timer/ZenCountdownTimer';
 import { ZenStopwatch } from './components/timer/ZenStopwatch';
+import { SessionClimb, useClimbPlan } from './components/timer/SessionClimb';
 import { ToolSwitcher, toolPanelId, toolTabId } from './components/timer/ToolSwitcher';
 import { REVEAL, revealStyles } from './components/timer/ControlRow';
 import { ZEN_TOOL_COUNT, toolForShortcut } from './features/timer/tools';
@@ -54,9 +55,6 @@ const CommandCenterLayout = lazy(() =>
 );
 const HistoryView = lazy(() =>
   import('./components/history/HistoryView').then((m) => ({ default: m.HistoryView })),
-);
-const ClimbScene = lazy(() =>
-  import('./components/timer/ClimbScene').then((m) => ({ default: m.ClimbScene })),
 );
 const ShortcutsDialog = lazy(() =>
   import('./components/ShortcutsDialog').then((m) => ({ default: m.ShortcutsDialog })),
@@ -275,8 +273,7 @@ const App: React.FC = () => {
   };
 
   const showLayout = loaded && !welcoming;
-  // A session, running, paused or just ended; a break on its own has nothing to climb
-  const climb = settings.showClimb && !timer.isBreakOnly ? timer.plan : null;
+  const climb = useClimbPlan(settings);
 
   return (
     <ThemeProvider theme={theme}>
@@ -355,19 +352,7 @@ const App: React.FC = () => {
                     ),
                   }}
                 >
-                  {climb && (
-                    <Suspense fallback={null}>
-                      <ClimbScene
-                        plan={climb}
-                        segmentIndex={timer.segmentIndex}
-                        progress={timer.progress}
-                        isRunning={timer.isRunning}
-                        isComplete={timer.isComplete}
-                        isStopped={timer.isStopped}
-                        hidden={currentTool !== 0}
-                      />
-                    </Suspense>
-                  )}
+                  <SessionClimb settings={settings} hidden={currentTool !== 0} />
 
                   {/* Below any recovery banner, which floats over the top centre */}
                   <Box

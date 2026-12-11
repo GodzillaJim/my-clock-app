@@ -162,6 +162,10 @@ describe('accessibility (WCAG 2.1 AA)', () => {
       await page.getByRole('navigation', { name: 'Tools' }).waitFor();
       await page.getByRole('checkbox', { name: 'Write every morning' }).waitFor();
       await check('dashboard');
+      await page.getByRole('button', { name: 'Start focus' }).click();
+      await page.getByRole('img', { name: /^The climb: 0% of the way up/ }).waitFor();
+      await check('dashboard, running');
+      await page.getByRole('button', { name: 'Stop session' }).click();
       await page.getByRole('button', { name: 'Challenges' }).click();
       await page.getByRole('button', { name: 'New challenge' }).waitFor();
       await check('dashboard: challenges');
@@ -182,6 +186,10 @@ describe('accessibility (WCAG 2.1 AA)', () => {
       await page.getByRole('dialog').waitFor({ state: 'hidden' });
       await page.getByRole('heading', { name: 'Your next session' }).waitFor();
       await check('command center');
+      await page.getByRole('button', { name: 'Start focus' }).click();
+      await page.getByRole('img', { name: /^The climb: 0% of the way up/ }).waitFor();
+      await check('command center, running');
+      await page.getByRole('button', { name: 'Stop session' }).click();
 
       // Back to Zen for the next scheme
       await page.keyboard.press('Control+s');

@@ -1,9 +1,10 @@
 import React from 'react';
-import { fullHeight } from '@/theme/tokens';
+import { belowTitleBar, fullHeight } from '@/theme/tokens';
 import { Box, IconButton, Tooltip } from '@mui/material';
 import { History, Settings } from '@mui/icons-material';
 import { AppSettings } from '@/features/timer/types';
 import { ZenFocusTimer } from '../timer/ZenFocusTimer';
+import { SessionClimb } from '../timer/SessionClimb';
 import { PlanBar } from './PlanBar';
 import { TodayPanel } from './TodayPanel';
 
@@ -31,8 +32,25 @@ export const CommandCenterLayout: React.FC<CommandCenterLayoutProps> = ({
   >
     <Box
       component="main"
-      sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 4 }}
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        p: 4,
+        position: 'relative',
+        // The climb sits behind the timer, but above the page
+        isolation: 'isolate',
+        // As tall as the window, not as a long day's list, which scrolls past the timer
+        // where the timer fits whole
+        alignSelf: 'start',
+        minHeight: fullHeight,
+        '@media (min-width: 900px) and (min-height: 680px)': {
+          position: 'sticky',
+          top: belowTitleBar(),
+        },
+      }}
     >
+      <SessionClimb settings={settings} />
       <ZenFocusTimer settings={settings} />
     </Box>
 

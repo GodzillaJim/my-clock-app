@@ -5,6 +5,7 @@ import { TodayPanel } from './TodayPanel';
 import { ZenFocusTimer } from '../timer/ZenFocusTimer';
 import { ZenCountdownTimer } from '../timer/ZenCountdownTimer';
 import { ZenStopwatch } from '../timer/ZenStopwatch';
+import { SessionClimb } from '../timer/SessionClimb';
 import { ChallengesView } from '../challenges';
 import { AppSettings } from '@/features/timer/types';
 import { motion, fullHeight } from '@/theme/tokens';
@@ -56,8 +57,11 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           display: 'flex',
           flexDirection: 'column',
           position: 'relative',
+          // The climb sits behind the timer, but above the page
+          isolation: 'isolate',
         }}
       >
+        <SessionClimb settings={settings} hidden={currentTool !== 0} />
         {/* Timer Content - No full height, centered vertically */}
         <Box
           sx={{

@@ -60,7 +60,7 @@ export interface ColorScheme {
     /** Progress tracks and empty indicators. */
     track: string;
   };
-  /** The climb behind the Zen timer (ClimbScene). Pairs run from the top of a shape to its foot. */
+  /** The climb behind the focus timer (ClimbScene). Pairs run from the top of a shape to its foot. */
   scenery: {
     far: readonly [string, string];
     near: readonly [string, string];
