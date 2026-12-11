@@ -51,6 +51,12 @@ import {
   type UpdateController,
   type Updater,
 } from './updates';
+import {
+  APP_ID,
+  TOAST_ACTIVATOR_CLSID,
+  keepStartMenuShortcut,
+  type ShortcutKeeper,
+} from './startMenuShortcut';
 import type { UpdateStatus } from '../ipc/contract';
 import {
   IDLE_STATUS,
@@ -85,8 +91,12 @@ process.env.VITE_PUBLIC = VITE_DEV_SERVER_URL
 // Disable GPU Acceleration for Windows 7
 if (os.release().startsWith('6.1')) app.disableHardwareAcceleration();
 
-// Set application name for Windows 10+ notifications
-if (process.platform === 'win32') app.setAppUserModelId(app.getName());
+// Who Windows takes this for: its notifications, taskbar button and jump list. A run from
+// source is an app of its own, so it never mixes with an installed copy
+if (process.platform === 'win32') {
+  app.setAppUserModelId(app.isPackaged ? APP_ID : `${APP_ID}.dev`);
+  app.setToastActivatorCLSID(TOAST_ACTIVATOR_CLSID);
+}
 
 // Let automated tests run against a throwaway profile instead of the user's
 // real database. Must happen before anything reads `userData` (including the
@@ -163,6 +173,9 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   createWindow();
   setUpJumpList();
+  if (app.isPackaged && !isTestRun) {
+    shortcuts = keepStartMenuShortcut(app.getPath('appData'), process.execPath, shell, log);
+  }
   void setUpUpdates();
 });
 
@@ -495,6 +508,7 @@ app.on('before-quit', () => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  shortcuts?.check();
 });
 
 app.on('second-instance', (_event, argv) => {
@@ -592,6 +606,9 @@ handle('update:getStatus', updateStatus);
 handle('update:check', () => updates?.check(true));
 handle('update:install', () => updates?.install() ?? false);
 
+/** Keeps the Start menu shortcut on the installed app; null when run from source or in a test. */
+let shortcuts: ShortcutKeeper | null = null;
+
 /** The notification on screen, kept so its button and click events still arrive. */
 let shownNotification: Notification | null = null;
 
@@ -633,6 +650,7 @@ handle('session-notification', ({ title, body, actions = [], sticky = false }) =
   shownNotification?.close();
   shownNotification = notification;
   notification.show();
+  shortcuts?.notified();
 
   // Flash taskbar as additional visual cue when window is not focused
   if (win && !win.isFocused()) {
