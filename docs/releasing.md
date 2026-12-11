@@ -73,6 +73,13 @@ the version and has _Check for updates_. Code: `electron/main/updates.ts`.
 A release is only offered once it's published. A draft or a missing `latest.yml` means nothing is
 offered, so publish through `npm run release`, which uploads all four files.
 
+### Trying a packaged build
+
+To run `win-unpacked\Focus Sessions.exe` beside your own copy, set `FOCUS_USER_DATA_DIR` to an empty
+folder so it doesn't open your data, and `NODE_ENV=test` so it shows no Windows notifications. The
+first notification from any copy makes Electron point the Start menu shortcut at that copy; the app
+puts it back (`electron/main/startMenuShortcut.ts`), but a build older than 0.3.1 doesn't.
+
 ### Checking an update end to end
 
 Do this once with the first two releases, and again after changing anything in `updates.ts` or

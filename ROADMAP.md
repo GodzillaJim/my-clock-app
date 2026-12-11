@@ -144,6 +144,7 @@ _Exit criteria: Design review and a WCAG 2.1 AA audit both pass; the first-run e
 - [x] [#143](https://github.com/GodzillaJim/my-clock-app/issues/143) stop the timer ring animating non-stop
 - [x] [#144](https://github.com/GodzillaJim/my-clock-app/issues/144) a kind ending when a session is stopped early
 - [x] [#148](https://github.com/GodzillaJim/my-clock-app/issues/148) the climb in Dashboard and Command Center too
+- [x] [#150](https://github.com/GodzillaJim/my-clock-app/issues/150) keep the Start menu shortcut on the installed app
 
 ---
 

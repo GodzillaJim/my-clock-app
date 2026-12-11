@@ -3,6 +3,20 @@
 All notable changes to Focus Sessions. A release's section is written by hand, or by
 `npm run release` from the Conventional Commits since the one before (see docs/releasing.md).
 
+## [0.3.1](https://github.com/GodzillaJim/my-clock-app/compare/v0.3.0...v0.3.1) (2026-12-12)
+
+### New
+
+- **The climb, in every layout.** Dashboard and Command Center now show it behind the timer too, not
+  only Zen
+
+### Fixed
+
+- The Start menu shortcut stays on the installed app. Opening the portable version used to take it
+  over, and an update then restarted the wrong copy. If yours was taken over, the app repairs it the
+  next time you open it
+- In Command Center, the timer stays in view when today's list of sessions is long
+
 ## [0.3.0](https://github.com/GodzillaJim/my-clock-app/compare/v0.2.0...v0.3.0) (2026-12-12)
 
 A session is now a journey you can see, and the app sounds like itself.
