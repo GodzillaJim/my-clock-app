@@ -14,6 +14,7 @@ import {
   FRAME,
   buildMountain,
   locate,
+  routeHeight,
   seedOf,
   seededRandom,
   type Mountain,
@@ -40,6 +41,8 @@ interface ClimbSceneProps {
   progress: number;
   isRunning: boolean;
   isComplete: boolean;
+  /** The session was stopped early: the climber makes camp, and the way ahead goes. */
+  isStopped: boolean;
   /** Another tool is in view. The scene stays mounted so it doesn't fade in again. */
   hidden?: boolean;
 }
@@ -56,6 +59,7 @@ export const ClimbScene: React.FC<ClimbSceneProps> = ({
   progress,
   isRunning,
   isComplete,
+  isStopped,
   hidden = false,
 }) => {
   // The plan object is replaced every few seconds; the course only changes with these
@@ -88,6 +92,7 @@ export const ClimbScene: React.FC<ClimbSceneProps> = ({
       resting={place.resting}
       summit={place.summit}
       still={!isRunning}
+      stopped={isStopped}
       hidden={hidden}
     />
   );
@@ -98,11 +103,12 @@ interface SceneProps extends Place {
   mountain: Mountain;
   seed: number;
   still: boolean;
+  stopped: boolean;
   hidden: boolean;
 }
 
 const Scene = React.memo<SceneProps>(
-  ({ course, mountain, seed, still, hidden, leg, along, height, resting, summit }) => {
+  ({ course, mountain, seed, still, stopped, hidden, leg, along, height, resting, summit }) => {
     const { tokens } = useTheme();
     const { scenery, surface, line, primary } = tokens;
     const place: Place = { leg, along, height, resting, summit };
@@ -115,7 +121,7 @@ const Scene = React.memo<SceneProps>(
     return (
       <Box
         role="img"
-        aria-label={describeClimb(course, place)}
+        aria-label={describeClimb(course, place, stopped)}
         data-testid="climb-scene"
         hidden={hidden}
         sx={{
@@ -150,7 +156,7 @@ const Scene = React.memo<SceneProps>(
             fill={sky.sun}
           />
           <Scenery mountain={mountain} colors={scenery} />
-          {ahead.length > 1 && (
+          {!stopped && ahead.length > 1 && (
             <polyline
               points={points(ahead)}
               fill="none"
@@ -172,7 +178,8 @@ const Scene = React.memo<SceneProps>(
           )}
           {mountain.camps.map(
             (camp, i) =>
-              camp && (
+              camp &&
+              (!stopped || isCampReached(i, place)) && (
                 <Tent
                   key={i}
                   at={[camp[0] + mountain.campWidth * 0.62, camp[1]]}
@@ -181,6 +188,14 @@ const Scene = React.memo<SceneProps>(
                   tokens={tokens}
                 />
               ),
+          )}
+          {stopped && !atCamp && !summit && (
+            <Tent
+              at={[point[0] - 17, routeHeight(behind, point[0] - 17)]}
+              reached
+              size={1.5}
+              tokens={tokens}
+            />
           )}
           <g
             transform={`translate(${n(point[0] - (atCamp ? 5 : 0))} ${n(-point[1] - 1)}) scale(1.2)`}

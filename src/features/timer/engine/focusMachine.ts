@@ -5,7 +5,8 @@
  *                                   │  TICK (segment ends) / SKIP → next segment
  *                                   │    (with pauseBetweenBlocks: → paused, waiting, until RESUME)
  *                                   ├─ last segment ends ──▶ complete ──RESET──▶ idle
- *                                   └─ STOP ──▶ idle (plan abandoned)
+ *                                   └─ STOP ──▶ idle (plan abandoned, but kept in `plan` until the
+ *                                        next START or RESET if there was focus worth a closing word)
  *
  *   idle ──START_BREAK──▶ running (a plan of one break, from the tray or jump list)
  *   EXTEND (early in a segment): "5 more minutes" of the segment that just ended,
@@ -49,7 +50,7 @@ export type FocusPhase = 'idle' | 'running' | 'paused' | 'complete';
 
 export interface FocusState {
   phase: FocusPhase;
-  /** The plan being run; in `complete`, the finished plan. */
+  /** The plan being run; in `complete`, the finished plan; in `idle`, one just stopped early. */
   plan: SessionPlan | null;
   /** Index of the current segment in `plan.segments`. */
   index: number;
@@ -135,6 +136,9 @@ export const EXTEND_WINDOW_MS = 2 * 60_000;
 /** A backwards clock jump larger than this is corrected for. */
 export const CLOCK_JUMP_TOLERANCE_MS = 2_000;
 
+/** A session stopped with less focus than this was a false start: back to the timer, nothing to say. */
+export const CLOSING_SECONDS = 60;
+
 export const initialFocusState: FocusState = {
   phase: 'idle',
   plan: null,
@@ -191,6 +195,11 @@ export function planEndsAt(state: FocusState, now: number): number {
 
 export function isBreakSegment(segment: SessionPlanSegment | null): boolean {
   return !!segment && segment.type !== SessionType.FOCUS;
+}
+
+/** Stopped early, with the abandoned plan still at hand for a closing word. */
+export function isStopped(state: FocusState): boolean {
+  return state.phase === 'idle' && state.plan !== null;
 }
 
 /** Seconds of focus recorded on the plan's finished focus segments (breaks excluded). */
@@ -701,8 +710,15 @@ export function transition(state: FocusState, event: FocusEvent, deps: FocusDeps
               ),
             },
           ];
+      // Idle either way, so anything can start; `index` and `elapsedMs` say where it stopped
+      const stopped: FocusState = {
+        ...initialFocusState,
+        plan: abandoned,
+        index: state.index,
+        elapsedMs: activeMs(state, event.now),
+      };
       return {
-        state: initialFocusState,
+        state: focusSecondsDone(stopped) >= CLOSING_SECONDS ? stopped : initialFocusState,
         effects: [
           ...record,
           { type: 'savePlan', plan: abandoned },
@@ -722,7 +738,7 @@ export function transition(state: FocusState, event: FocusEvent, deps: FocusDeps
     }
 
     case 'RESET':
-      return state.phase === 'complete'
+      return state.phase === 'complete' || isStopped(state)
         ? { state: initialFocusState, effects: [] }
         : unchanged(state);
 

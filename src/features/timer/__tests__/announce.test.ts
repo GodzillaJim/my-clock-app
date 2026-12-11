@@ -35,4 +35,10 @@ describe('timerAnnouncement', () => {
     );
     expect(timerAnnouncement(t({ phase: 'idle' }))).toBe('');
   });
+
+  it('sums up a session stopped early', () => {
+    expect(timerAnnouncement(t({ phase: 'idle', isStopped: true, focusSecondsDone: 2400 }))).toBe(
+      'Done for now. 40 minutes of focus.',
+    );
+  });
 });

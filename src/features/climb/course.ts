@@ -112,10 +112,11 @@ export const isCampReached = (leg: number, place: Place): boolean =>
   leg < place.leg || (leg === place.leg && place.resting);
 
 /** The picture in words, for screen readers: "The climb: 43% of the way up, 3 of 7 camps reached." */
-export function describeClimb(course: Course, place: Place): string {
+export function describeClimb(course: Course, place: Place, stopped = false): string {
   if (place.summit) return 'The climb: at the summit, with the flag planted.';
   const { reached, total } = campsReached(course, place);
   const camps =
     total > 0 ? `, ${reached} of ${total} ${total === 1 ? 'camp' : 'camps'} reached` : '';
-  return `The climb: ${Math.floor(place.height * 100)}% of the way up${camps}.`;
+  const height = `${Math.floor(place.height * 100)}% of the way up`;
+  return `The climb: ${stopped ? 'camped ' : ''}${height}${camps}.`;
 }

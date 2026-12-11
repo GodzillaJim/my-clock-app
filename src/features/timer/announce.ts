@@ -9,11 +9,13 @@ export interface AnnounceInput {
   focusSecondsDone: number;
   /** The plan was a break on its own. */
   isBreakOnly?: boolean;
+  /** Idle because the session was stopped early. */
+  isStopped?: boolean;
 }
 
 /**
  * What a screen reader hears when the focus timer changes state, as one short
- * sentence. Empty when idle: there is nothing to announce.
+ * sentence. Empty when idle, unless a session was just stopped.
  */
 export function timerAnnouncement(t: AnnounceInput): string {
   const part = t.segmentCount > 1 ? `, part ${t.segmentIndex + 1} of ${t.segmentCount}` : '';
@@ -29,6 +31,6 @@ export function timerAnnouncement(t: AnnounceInput): string {
       if (t.isBreakOnly) return 'Break over.';
       return `Session done. ${focusSummary(t.focusSecondsDone)}`;
     default:
-      return '';
+      return t.isStopped ? `Done for now. ${focusSummary(t.focusSecondsDone)}` : '';
   }
 }

@@ -32,7 +32,8 @@ interface ZenFocusTimerProps {
 export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({ settings, onRunningStateChange }) => {
   const timer = useFocusTimerContext();
   const { plannedMinutes, setPlannedMinutes } = timer;
-  const { isRunning, isPaused, isWaiting, isComplete, isBreak, hasSession, actions } = timer;
+  const { isRunning, isPaused, isWaiting, isComplete, isStopped, isBreak, hasSession, actions } =
+    timer;
 
   useEffect(() => {
     onRunningStateChange?.(isRunning);
@@ -40,7 +41,7 @@ export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({ settings, onRunnin
 
   const at = (ms: number) => formatTime(new Date(ms), settings.timeFormat);
 
-  if (isComplete) {
+  if (isComplete || isStopped) {
     return (
       <Box
         sx={{
@@ -53,9 +54,9 @@ export const ZenFocusTimer: React.FC<ZenFocusTimerProps> = ({ settings, onRunnin
           animation: motion.enter,
         }}
       >
-        <CheckCircleOutlined sx={{ fontSize: 48, color: 'success.main', mb: 2 }} />
+        {isComplete && <CheckCircleOutlined sx={{ fontSize: 48, color: 'success.main', mb: 2 }} />}
         <Typography variant="h4" component="h2" sx={{ mb: 1 }}>
-          {timer.isBreakOnly ? 'Break’s over.' : 'Done.'}
+          {isStopped ? 'Done for now.' : timer.isBreakOnly ? 'Break’s over.' : 'Done.'}
         </Typography>
         <Typography variant="body1" sx={{ color: 'text.secondary', mb: 4 }}>
           {timer.isBreakOnly
