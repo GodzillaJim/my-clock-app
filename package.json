@@ -1,6 +1,6 @@
 {
   "name": "focus-sessions",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A Windows focus timer with planned focus/break sessions, crash recovery, history and challenges.",
   "author": "Jimna Njoroge",
   "license": "MIT",
