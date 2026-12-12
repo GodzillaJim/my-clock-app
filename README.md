@@ -96,6 +96,7 @@ or `electron/main/logger.ts` (main); `console.*` is a lint error.
 
 ```bash
 npm run dist      # NSIS installer + portable .exe in release/<version>/, nothing published
+npm run smoke     # try that build: it starts, saves a session and loads its updater
 npm run release   # check, bump, build, tag and publish a GitHub Release (docs/releasing.md)
 ```
 

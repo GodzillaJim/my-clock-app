@@ -4,14 +4,15 @@
 //   npm run release -- --release-as minor   or patch, major, or an exact version like 1.0.0
 //   npm run release -- --skip-changelog     use the CHANGELOG.md section already written for it
 //   npm run release -- --dry-run            everything except the version bump, push and upload
-//   npm run release -- --dry-run --skip-checks   just the build, to try the packaging
+//   npm run release -- --dry-run --skip-checks   just build and try the packaged app
 //
 // Steps: check the repository is ready, run `npm run check` and `npm run perf`,
 // bump the version and tag it (commit-and-tag-version, which writes
 // CHANGELOG.md), build the NSIS installer and portable .exe, check the files,
-// push the commit and tag, then publish a GitHub Release with the installers
-// and latest.yml (which installed copies read to update). If anything fails
-// before the push, the version commit and tag are undone.
+// try the packaged app (scripts/smoke.mjs), push the commit and tag, then
+// publish a GitHub Release with the installers and latest.yml (which installed
+// copies read to update). If anything fails before the push, the version commit
+// and tag are undone.
 //
 // GitHub access comes from the GitHub CLI's own sign-in (`gh auth login`) or
 // a GH_TOKEN in the environment; the script never stores or prints a token.
@@ -152,6 +153,10 @@ try {
     const mb = (fs.statSync(file).size / 1024 / 1024).toFixed(1);
     console.log(`  ${path.relative(root, file)} (${mb} MB)`);
   }
+
+  // Does what was just built start, and work? The checks above ran from source
+  step('Trying the packaged app');
+  run('node', [path.join(root, 'scripts', 'smoke.mjs')]);
 
   if (dryRun) {
     console.log('\n✔ Dry run done: nothing was bumped, pushed or published.');

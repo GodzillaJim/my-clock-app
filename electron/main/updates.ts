@@ -145,6 +145,8 @@ export function createUpdateController(options: ControllerOptions): UpdateContro
     const background = () => void check(false);
     handles.push(timers.setTimeout(background, FIRST_CHECK_MS));
     handles.push(timers.setInterval(background, CHECK_INTERVAL_MS));
+    // The packaged-app test (scripts/smoke.mjs) looks for this line
+    log.info('Updates are on');
   }
 
   async function check(isManual: boolean): Promise<void> {
