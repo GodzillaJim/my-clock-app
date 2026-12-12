@@ -155,7 +155,7 @@ _Exit criteria: One local command produces a published, auto-updating Windows re
 - [x] [#66](https://github.com/GodzillaJim/my-clock-app/issues/66) local release script publishing to GitHub Releases
 - [x] [#67](https://github.com/GodzillaJim/my-clock-app/issues/67) auto-update from GitHub Releases
 - [ ] [#68](https://github.com/GodzillaJim/my-clock-app/issues/68) code signing
-- [ ] [#69](https://github.com/GodzillaJim/my-clock-app/issues/69) installer data-retention choice and upgrade-in-place test
+- [x] [#69](https://github.com/GodzillaJim/my-clock-app/issues/69) installer data-retention choice and upgrade-in-place test
 - [x] [#70](https://github.com/GodzillaJim/my-clock-app/issues/70) smoke-test the packaged app before release
 
 ---
