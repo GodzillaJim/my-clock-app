@@ -38,12 +38,16 @@ npm run release
 
    Installed copies read `latest.yml` and the blockmap to find and download updates (#67).
 
-5. **Pushes** the version commit to `main` and the tag together (`git push --atomic`).
-6. **Publishes a GitHub Release** for the tag with the four files, titled
+5. **Tries the packaged app** (`npm run smoke`). The e2e suite runs the app from source; this runs
+   what people get. It opens the build inside the installer and the portable `.exe` on a throwaway
+   data folder, runs a session, finds it in History after a restart, and checks that the updater
+   loads and nothing is logged as an error. It takes under a minute.
+6. **Pushes** the version commit to `main` and the tag together (`git push --atomic`).
+7. **Publishes a GitHub Release** for the tag with the four files, titled
    _Focus Sessions x.y.z_. Its notes are the version's section of `CHANGELOG.md`.
 
-If step 3 or 4 fails, the version commit and tag are undone, so you can fix the problem and run
-it again. Once step 5 has pushed, nothing is undone. If publishing then fails, the script prints
+If step 3, 4 or 5 fails, the version commit and tag are undone, so you can fix the problem and run
+it again. Once step 6 has pushed, nothing is undone. If publishing then fails, the script prints
 the `gh release create` command that finishes the job.
 
 ## Options
@@ -53,7 +57,7 @@ the `gh release create` command that finishes the job.
 | `npm run release -- --release-as minor`      | Choose the bump (`patch`, `minor`, `major`) or `1.0.0` exactly |
 | `npm run release -- --skip-changelog`        | Keep the `CHANGELOG.md` section you wrote for this version     |
 | `npm run release -- --dry-run`               | Every step except bumping, pushing and publishing              |
-| `npm run release -- --dry-run --skip-checks` | Only the build, to try a packaging change in a minute or two   |
+| `npm run release -- --dry-run --skip-checks` | Only the build and `npm run smoke`, to try a packaging change  |
 
 A dry run reports what would stop a release instead of stopping, and builds the current version.
 
@@ -92,7 +96,7 @@ Do this once with the first two releases, and again after changing anything in `
    then "N+1 is ready".
 4. Click _Restart now_ (or quit from the tray). The app should start again as N+1. Settings shows
    the new version, and History still has the session from step 1.
-5. `%APPDATA%\Focus Sessions\logs\main.log` has the updater's lines (scopes `updates` and `updater`)
+5. `%APPDATA%\focus-sessions\logs\main.log` has the updater's lines (scopes `updates` and `updater`)
    if anything went wrong.
 
 ## Not signed yet
