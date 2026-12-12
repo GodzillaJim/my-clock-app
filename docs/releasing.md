@@ -84,6 +84,21 @@ folder so it doesn't open your data, and `NODE_ENV=test` so it shows no Windows 
 first notification from any copy makes Electron point the Start menu shortcut at that copy; the app
 puts it back (`electron/main/startMenuShortcut.ts`), but a build older than 0.3.1 doesn't.
 
+### Installing, updating and uninstalling
+
+The uninstaller asks whether to keep or delete the person's data, and keeps it unless told otherwise.
+Updates never touch it. A silent uninstall (`/S`) keeps it too, unless given `--delete-app-data`.
+The updater's downloads always go. Code: `build/installer.nsh`.
+
+```bash
+npm run test:installer
+```
+
+does all of it for real: install, run a session, update, uninstall silently, then uninstall through
+the window with each choice. Run it after changing `build/installer.nsh` or `nsis` in
+`electron-builder.json`. It takes about five minutes and opens windows. Its app has its own name, ID
+and data folder (`FocusInstallerTest`), so your installed copy can keep running.
+
 ### Checking an update end to end
 
 Do this once with the first two releases, and again after changing anything in `updates.ts` or
